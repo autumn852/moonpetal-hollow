@@ -2,6 +2,10 @@
 
 All notable changes to Moonpetal Hollow. Versions follow semantic versioning.
 
+## 0.5.1 (2026-12-30)
+- Wisteria's recipe book sits on a stand beside the cauldron; click it to read recipes.
+- Cauldron hints show B for the recipe book.
+
 ## 0.5.0 (2026-12-30)
 - Wisteria's cottage is open: a roomy interior behind the front door, with a hearth, windows and Wisteria's locked room, which opens at the end of the story.
 - Potion shelf: a bottle for every recipe discovered, extra bottles and a cottage star at 10, 25 and 50 brews of each.

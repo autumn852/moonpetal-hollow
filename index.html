@@ -893,7 +893,8 @@ function buildWorld(){
  // cauldron + workbench
  const caul=inst('cauldron',{x:5.8,z:-3.2,h:1.5});scene.add(caul);caulMix=mixers[mixers.length-1];buildCauldron(caul);COL.push({c:[5.8,-3.2,.8]});hitBox(1.5,1.6,1.5,'cauldron',0,null,5.8,.8,-3.2);
  LBL.cauldron=label('Cauldron');const cl=LBL.cauldron;cl.position.set(5.8,2.25,-3.2);scene.add(cl);
- scene.add(inst('workbench',{x:7.9,z:-5,face:[0,-3]}));COL.push({c:[7.9,-5,1.1]});
+ scene.add(inst('workbench',{x:7.9,z:-5,face:[0,-3]}));
+ {const g=new THREE.Group();g.add(inst('f_stable',{x:4.35,z:-4.4,y:0,tick:false}));g.add(inst('f_spellbook',{x:4.35,z:-4.4,y:.51,s:1.6,rot:.6,tick:false}));const gl=sprite(TEX.spark,.6,true);gl.material.color.set(0xd9b8ff);gl.position.set(4.35,.8,-4.4);g.add(gl);scene.add(g);LBL.rbook=g;COL.push({c:[4.35,-4.4,.35]});hitBox(.8,1.2,.8,'recipes',0,null,4.35,.6,-4.4);}COL.push({c:[7.9,-5,1.1]});
  // mailbox
  scene.add(inst('mailbox',{x:-4.4,z:2.2,face:[0,5]}));COL.push({c:[-4.4,2.2,.4]});hitBox(.8,1.5,.9,'mail',0,null,-4.4,.75,2.2);
  LBL.mail=label('Letters');const ml=LBL.mail;ml.position.set(-4.4,2.4,2.2);scene.add(ml);
@@ -1207,8 +1208,9 @@ function homeBuy(id){
 }
 
 /* ================= painted sky, music, versions ================= */
-const VERSION='0.5.0';
+const VERSION='0.5.1';
 const CHANGES=[
+ {v:'0.5.1',notes:['Wisteria\u2019s recipe book now sits on a little stand beside the cauldron. Click it to read your recipes.','The cauldron\u2019s hints remind you that B opens the recipe book too.']},
  {v:'0.5.0',notes:['Wisteria\u2019s cottage is open! Step inside through the front door.','Her potion shelf fills with a bottle for every recipe you discover, and brewing lots of one earns cottage stars.','Mossy\u2019s catalog has 30 pieces of furniture and 75 floors, wallpapers, trims and outside colors to collect.','A new painted sky, with twinkling stars and a moon at night.','Gentle background music, with a volume slider in Settings.','Plots you haven\u2019t bought yet now show an outline, and clicking Mossy opens the stall.','Fixed tutorial steps that could get stuck.']}
 ];
 const SKY={
@@ -1432,6 +1434,7 @@ function caulPrompt(){
  if(n<3&&S.selIng)parts.push(`<kbd>Click</kbd>Drop in ${CROPS[S.selIng].name}`);
  if(n>=2)parts.push(`<kbd>Right click</kbd>Stir`);
  if(n)parts.push(`<kbd>Q</kbd>Take one out`);
+ parts.push(`<kbd>B</kbd>Recipes`);
  if(!parts.length)return n?'Add another ingredient':'<kbd>Click</kbd>Look in the recipe book (harvest something to brew with)';
  return parts.join('<span class="sep"></span>');
 }
@@ -1559,7 +1562,7 @@ function syncWorld(force){
   if(key!==P.key||force){if(!force&&P.key!==''&&key!=='x')P.pop=0;P.key=key;P.holder.clear();if(open&&p)P.holder.add(cropModel(p.crop,info(p).stage))}
  }
  for(const d of DECOR)if(decor3d[d.id])decor3d[d.id].visible=S.decor.includes(d.id);
- LBL.home.visible=un('home');applyHome();LBL.cauldron.visible=un('cauldron');LBL.mail.visible=un('mail');LBL.board.visible=un('board');LBL.shop.visible=un('shop');
+ LBL.home.visible=un('home');LBL.rbook.visible=un('cauldron');applyHome();LBL.cauldron.visible=un('cauldron');LBL.mail.visible=un('mail');LBL.board.visible=un('board');LBL.shop.visible=un('shop');
  if(frog)frog.visible=un('shop');if(caulMix)caulMix.timeScale=un('cauldron')?.7:0;
  if(wellGlow)wellGlow.visible=S.well>0||!!QUESTS[S.q].pour;
  for(const k in outfit3d)outfit3d[k].visible=S.wear===k;
@@ -1708,7 +1711,7 @@ addEventListener('blur',()=>{keys={}});
 const ray=new THREE.Raycaster();const center=new THREE.Vector2(0,0);let focus=null;
 function findFocus(){
  ray.setFromCamera(center,camera);ray.far=4;
- const gate={door:'home',cauldron:'cauldron',mail:'mail',board:'board',shop:'shop'};const hit=ray.intersectObjects(HITS,false).find(h=>{const a=h.object.userData.act;return a!=='none'&&(!gate[a]||un(gate[a]))});
+ const gate={recipes:'cauldron',door:'home',cauldron:'cauldron',mail:'mail',board:'board',shop:'shop'};const hit=ray.intersectObjects(HITS,false).find(h=>{const a=h.object.userData.act;return a!=='none'&&(!gate[a]||un(gate[a]))});
  focus=hit?hit.object.userData:null;
  const pr=$('#prompt');let t='';
  if(focus){const nm=esc(S.fox.name||'your fox');
@@ -1720,14 +1723,14 @@ function findFocus(){
   else if(focus.act==='mail'){const m=S.letters.filter(canSend).length;t='Read your letters'+(m?` (${m} ready to send)`:'')}
   else if(focus.act==='board'){const r=S.goals.filter(gDone).length;t='Read the notice board'+(r?` (${r} to claim)`:'')}
   else if(focus.act==='shop')t="Visit Mossy's stall";
-  else if(focus.act==='door')t='Go inside the cottage';else if(focus.act==='exit')t='Go back outside';else if(focus.act==='shelf')t=`Look at the potion shelf (${S.known.length} of ${RECIPES.length})`;else if(focus.act==='decor')t='Decorate the cottage';else if(focus.act==='journal')t='Read Wisteria\u2019s journal';else if(focus.act==='wroom')t=S.q<QI.free?'Wisteria\u2019s room (locked)':(wOpenT?'Close the door':'Open Wisteria\u2019s room');else if(focus.act==='wnote')t='Read the note on the pillow';
+  else if(focus.act==='recipes')t='Read Wisteria\u2019s recipe book';else if(focus.act==='door')t='Go inside the cottage';else if(focus.act==='exit')t='Go back outside';else if(focus.act==='shelf')t=`Look at the potion shelf (${S.known.length} of ${RECIPES.length})`;else if(focus.act==='decor')t='Decorate the cottage';else if(focus.act==='journal')t='Read Wisteria\u2019s journal';else if(focus.act==='wroom')t=S.q<QI.free?'Wisteria\u2019s room (locked)':(wOpenT?'Close the door':'Open Wisteria\u2019s room');else if(focus.act==='wnote')t='Read the note on the pillow';
   else if(focus.act==='fox')t=giftReady()?`See what ${nm} found`:`Pet ${nm}`;
  }
  if(t){pr.innerHTML=`<kbd>Click</kbd>${t}`;pr.classList.add('on');$('#cross').classList.add('on')}else{pr.classList.remove('on');$('#cross').classList.remove('on')}
 }
 function interact(){
  if(!focus||menu||dOpen())return;const a=focus.act;
- if(a==='plot')plotUse(focus.arg);else if(a==='lock')openMenu('shop');else if(a==='cauldron')caulUse();else if(a==='mail')openMenu('letters');else if(a==='board'){S.flags.board=true;save();openMenu('journal')}else if(a==='well')pourWell();else if(a==='shop')openMenu('shop');else if(a==='fox')foxUse();else if(a==='door')enterHome();else if(a==='exit')exitHome();else if(a==='shelf'){openMenu('shelf')}else if(a==='decor'){openMenu('home')}else if(a==='journal')openMenu('journal');else if(a==='wroom')wroomUse();else if(a==='wnote')wnoteUse();
+ if(a==='plot')plotUse(focus.arg);else if(a==='lock')openMenu('shop');else if(a==='cauldron')caulUse();else if(a==='mail')openMenu('letters');else if(a==='board'){S.flags.board=true;save();openMenu('journal')}else if(a==='well')pourWell();else if(a==='shop')openMenu('shop');else if(a==='fox')foxUse();else if(a==='door')enterHome();else if(a==='recipes')openMenu('brew');else if(a==='exit')exitHome();else if(a==='shelf'){openMenu('shelf')}else if(a==='decor'){openMenu('home')}else if(a==='journal')openMenu('journal');else if(a==='wroom')wroomUse();else if(a==='wnote')wnoteUse();
 }
 
 /* movement and collision */
