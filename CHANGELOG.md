@@ -2,6 +2,9 @@
 
 All notable changes to Moonpetal Hollow. Versions follow semantic versioning.
 
+## 0.5.2 (2026-12-30)
+- Cards (What's new, new recipe) free the mouse so their buttons can be clicked; the camera stays still while a card is open.
+
 ## 0.5.1 (2026-12-30)
 - Wisteria's recipe book sits on a stand beside the cauldron; click it to read recipes.
 - Cauldron hints show B for the recipe book.

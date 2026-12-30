@@ -1208,8 +1208,9 @@ function homeBuy(id){
 }
 
 /* ================= painted sky, music, versions ================= */
-const VERSION='0.5.1';
+const VERSION='0.5.2';
 const CHANGES=[
+ {v:'0.5.2',notes:['Cards like What\u2019s new and new recipes now free the mouse so you can click their buttons, and the camera stays still while they\u2019re open.']},
  {v:'0.5.1',notes:['Wisteria\u2019s recipe book now sits on a little stand beside the cauldron. Click it to read your recipes.','The cauldron\u2019s hints remind you that B opens the recipe book too.']},
  {v:'0.5.0',notes:['Wisteria\u2019s cottage is open! Step inside through the front door.','Her potion shelf fills with a bottle for every recipe you discover, and brewing lots of one earns cottage stars.','Mossy\u2019s catalog has 30 pieces of furniture and 75 floors, wallpapers, trims and outside colors to collect.','A new painted sky, with twinkling stars and a moon at night.','Gentle background music, with a volume slider in Settings.','Plots you haven\u2019t bought yet now show an outline, and clicking Mossy opens the stall.','Fixed tutorial steps that could get stuck.']}
 ];
@@ -1671,12 +1672,13 @@ function ambienceTick(dt,t){
 /* ================= controls ================= */
 let keys={},yaw=0,pitch=0,locked=false,dragMode=false,drag=null;
 const player=new THREE.Vector3(0,0,9.5);
-function lockPointer(){if(dragMode||!$('#start').hidden||menu)return;try{const r=renderer.domElement.requestPointerLock();if(r&&r.catch)r.catch(()=>{enterDrag()})}catch(e){enterDrag()}}
+function lockPointer(){if(dragMode||!$('#start').hidden||menu||discOn)return;try{const r=renderer.domElement.requestPointerLock();if(r&&r.catch)r.catch(()=>{enterDrag()})}catch(e){enterDrag()}}
 function releasePointer(){if(document.pointerLockElement)document.exitPointerLock()}
 function enterDrag(){if(dragMode)return;dragMode=true;$('#pause').hidden=true;toast('Drag with the mouse to look around, and click to use things')}
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(locked)$('#pause').hidden=true;else{keys={};showPause()}});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(locked&&(discOn||menu)){document.exitPointerLock();return}if(locked)$('#pause').hidden=true;else{keys={};showPause()}});
 document.addEventListener('pointerlockerror',()=>enterDrag());
 document.addEventListener('mousemove',e=>{
+ if(discOn||menu)return;
  if(locked){yaw-=e.movementX*.0022*prefs.sens;pitch-=e.movementY*.0022*prefs.sens}
  else if(dragMode&&drag&&!menu){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.004*prefs.sens;pitch-=dy*.004*prefs.sens;drag.x=e.clientX;drag.y=e.clientY}
  pitch=Math.max(-1.35,Math.min(1.35,pitch));
