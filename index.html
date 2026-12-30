@@ -172,6 +172,33 @@ label{font-weight:800;display:block;margin-bottom:6px}
 @keyframes dspin{to{transform:rotate(360deg)}}
 @keyframes dbob{50%{transform:translateY(-8px) rotate(-4deg)}}
 @keyframes dfade{from{opacity:0}}
+#fade{position:fixed;inset:0;background:#140e1c;opacity:0;pointer-events:none;transition:opacity .38s;z-index:8}
+#fade.on{opacity:1}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.subtabs button{border:2px solid var(--wood);background:transparent;color:var(--ink);font:700 14px Nunito,sans-serif;padding:5px 12px;border-radius:99px;cursor:pointer}
+.subtabs button.on{background:var(--wood);color:#fff}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.hitem{background:rgba(110,79,138,.07);border:2px solid transparent;border-radius:14px;padding:9px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.hitem.using{border-color:#d9a94a;background:rgba(233,185,73,.12)}
+.hitem .sw{width:100%;height:64px;border-radius:10px;border:1px solid rgba(0,0,0,.12)}
+.hitem .hn{font-weight:800;font-size:14px;line-height:1.2}
+.hitem small{opacity:.75;font-size:12.5px;line-height:1.3}
+.shelfsum{margin:6px 0 10px}
+.shelfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.shelfc{background:rgba(110,79,138,.07);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.shelfc svg{width:48px;height:48px}
+.shelfc.unk{opacity:.75}
+.shelfc .q{width:48px;height:48px;border-radius:50%;background:#f1e6d2;display:grid;place-items:center;font:600 24px Fredoka,sans-serif;color:#a8916c}
+.shelfc small{opacity:.75;font-size:12.5px}
+.shelfc .ms{display:flex;gap:5px;margin-top:4px}
+.shelfc .ms span{font:800 11.5px Nunito,sans-serif;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.07)}
+.shelfc .ms span.on{background:#e9b949;color:#4a3310}
+#update{left:50%;top:14px;transform:translate(-50%,-150%);display:flex;align-items:center;gap:10px;padding:9px 12px 9px 16px;border-radius:16px;font-weight:800;font-size:15px;transition:transform .5s cubic-bezier(.2,1.3,.4,1);z-index:12;pointer-events:auto}
+#update.on{transform:translate(-50%,0)}
+.disccard.news{text-align:left}
+.disccard.news .disctag{display:table;margin:0 auto 10px}
+.disccard.news ul,.changes{margin:6px 0 4px 18px;padding:0;line-height:1.5}
+.disccard.news li{margin:5px 0}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -197,6 +224,8 @@ label{font-weight:800;display:block;margin-bottom:6px}
 
 <div id="dialog" hidden role="dialog" aria-live="polite"><div id="dportrait"></div><div class="grow1"><div id="dname"></div><div id="dtext"></div><div id="dmore"><kbd>Space</kbd> or click to continue <b>&#9662;</b></div></div></div>
 
+<div id="fade"></div>
+<div class="hud glass" id="update"></div>
 <div id="discover" hidden role="dialog" aria-live="polite"></div>
 
 <div class="overlay" id="menuwrap" hidden><div class="menu" id="menu" role="dialog" aria-modal="true"></div></div>
@@ -315,7 +344,7 @@ const PAGES=[
 let S, menu=null, brew=[], lastBrew=null, cloudRef=null, cloudOk=false, cloudFail=false;
 let prefs={simple:false,sens:1};try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREF)||'{}'))}catch(e){}
 const savePrefs=()=>{try{localStorage.setItem(PREF,JSON.stringify(prefs))}catch(e){}};
-function fresh(){return {v:2,started:now(),savedAt:0,coins:0,stars:0,plotCount:3,plots:[null,null,null,null,null,null,null,null,null],seeds:{moon:3},pantry:{},known:[],letters:[],decor:[],outfits:[],wear:'',fox:{name:'',love:0,lastGift:now(),lastHelp:0},stats:{planted:0,watered:0,harvests:0,brews:0,letters:0,pets:0,earned:0,bought:0},made:{},goals:[],goalIdx:0,q:0,qIntro:false,qb:null,flags:{},pages:[],poured:{},well:0,sel:'moon',sfx:true,pot:[],selIng:''}}
+function fresh(){return {v:2,started:now(),savedAt:0,coins:0,stars:0,plotCount:3,plots:[null,null,null,null,null,null,null,null,null],seeds:{moon:3},pantry:{},known:[],letters:[],decor:[],outfits:[],wear:'',fox:{name:'',love:0,lastGift:now(),lastHelp:0},stats:{planted:0,watered:0,harvests:0,brews:0,letters:0,pets:0,earned:0,bought:0},made:{},goals:[],goalIdx:0,q:0,qIntro:false,qb:null,flags:{},pages:[],poured:{},well:0,sel:'moon',sfx:true,pot:[],selIng:'',shelf:{},home:{floor:'floor0',wall:'wall0',trim:'trim0',roof:'roof0',ext:'ext0',timber:'timber0',door:'door0',own:[],furn:['armchair','books']}}}
 function normalize(s){
  const old=s.q===undefined;
  const f=fresh();
@@ -325,6 +354,7 @@ function normalize(s){
  while(s.plots.length<9) s.plots.push(null);
  if(old){ s.v=2; s.q=s.stats.letters>0?QI.ch1:0; s.qIntro=false; if(s.q===0&&!s.seeds.moon) s.seeds.moon=3 }
  if(!CROPS[s.sel]) s.sel='moon';
+ for(const k in f.home) if(s.home[k]===undefined) s.home[k]=f.home[k];
  if(!Array.isArray(s.pot)) s.pot=[]; s.pot=s.pot.filter(id=>CROPS[id]).slice(0,3);
  return s;
 }
@@ -373,6 +403,7 @@ function sfx(k){
  else if(k==='pet'){tone(587,0,.12,'sine',.05);tone(880,.07,.18,'sine',.04)}
  else if(k==='blip'){tone(520+Math.random()*90,0,.04,'triangle',.014)}
  else if(k==='brew'){[392,494,587,740].forEach((f,i)=>tone(f,i*.12,.4,'sine',.035))}
+ else if(k==='door'){tone(160,0,.18,'triangle',.05,110);tone(240,.12,.16,'sine',.03,190)}
  else if(k==='toss'){tone(420,0,.16,'sine',.03,760)}
  else if(k==='plop'){tone(240,0,.18,'sine',.06,90);tone(620,.05,.12,'sine',.025,1100)}
  else if(k==='bubble'){for(let i=0;i<6;i++)tone(180+Math.random()*220,i*.11,.12,'sine',.03,420+Math.random()*300)}
@@ -381,7 +412,7 @@ function sfx(k){
  else if(k==='pour'){tone(300,0,.6,'sine',.04,900);[1047,1319,1568].forEach((f,i)=>tone(f,.4+i*.1,.5,'triangle',.03))}
 }
 function ambient(){
- if(AC&&S&&S.sfx&&$('#start').hidden&&!menu){const p=daypart();
+ if(AC&&S&&S.sfx&&$('#start').hidden&&!menu&&!inside){const p=daypart();
   if(p==='day'){const b=1800+Math.random()*900;tone(b,0,.09,'sine',.012,b*1.4);tone(b*1.1,.13,.08,'sine',.01,b*1.5);if(Math.random()<.5)tone(b*.9,.3,.1,'sine',.009,b*1.3)}
   else if(p==='night'){for(let i=0;i<3;i++)tone(4300,i*.07,.04,'sine',.004)}
   else{tone(1500,0,.12,'sine',.008,1900)}}
@@ -592,7 +623,7 @@ const QUESTS=[
  {id:'free',chapter:'The hollow is glowing',intro:()=>[],obj:()=>'Keep tending the hollow until Wisteria comes home',target:()=>null,check:()=>false}
 ];
 const QI={};QUESTS.forEach((q,i)=>QI[q.id]=i);
-const UNL={cauldron:'brew',mail:'letter',coins:'letter',shop:'buy',board:'board',more:'ch1',help:'ch1'};
+const UNL={home:'ch1',cauldron:'brew',mail:'letter',coins:'letter',shop:'buy',board:'board',more:'ch1',help:'ch1'};
 const un=k=>S&&S.q>=QI[UNL[k]];
 function addPage(id){if(!S.pages.includes(id))S.pages.push(id)}
 let questBusy=false;
@@ -637,25 +668,27 @@ function renderShop(){
  const more=un('more')?`<section class="card"><h3>Decorations</h3>${DECOR.map(d=>{const own=S.decor.includes(d.id);return `<div class="item"><div class="nm">${d.name}<small>${d.d}</small></div>${own?'<span class="lock">In your hollow</span>':(S.stars>=d.star?price(d.cost,'buydecor',`data-id="${d.id}"`,S.coins>=d.cost):lock(d.star))}</div>`}).join('')}</section><section class="card"><h3>For ${nm}</h3>${OUTFITS.map(o=>{const own=S.outfits.includes(o.id),on=S.wear===o.id;return `<div class="item"><div class="nm">${o.name}<small>${own?(on?nm+' is wearing it':'In the wardrobe'):'For '+nm}</small></div>${own?`<button class="btn sm" data-act="wear" data-id="${o.id}">${on?'Take off':'Put on'}</button>`:(S.stars>=o.star?price(o.cost,'buyoutfit',`data-id="${o.id}"`,S.coins>=o.cost):lock(o.star))}</div>`}).join('')}</section>`:'';
  return `<p class="muted" style="margin-top:-4px">Ribbit! Stars from letters and the notice board open up new things here.</p><section class="card"><h3>Seeds</h3>${seeds}</section>${plot}${more}`;
 }
-const CREDIT=[['Thatched Cottage','thatched-cottage-0e63f5'],['Cauldron On Coals','cauldron-on-coals-ddbab6'],['Frog','frog-base'],['Market Stall','market-stall-94937d'],['Curbside Mailbox','curbside-mailbox-0e0736'],['Trailhead Sign','trailhead-sign-aa29e1'],['Lotus Flower Cluster','lotus-flower-cluster-bc129a'],['Wheat Crop','wheat-crop-7e08e6'],['Glowing Bonnet Mushroom','glowing-bonnet-mushroom-13f518'],['Berry Bush','berry-bush-ee4812'],['Pumpkin Crop','pumpkin-crop-7de137'],['Fern Clump','fern-clump-90ff4b'],['Turnip Crop','turnip-crop-a5b3b7'],['Sunflower','sunflower-80ce15'],['Oak Tree','oak-tree-50ee7c'],['Pine Tree','pine-tree-3ea075'],['Tall Pine Tree','tall-pine-tree-ab4108'],['Birch Tree','birch-tree-181b33'],['Cherry Blossom Tree','cherry-blossom-tree-3f7ab7'],['Bush','bush-8bb596'],['Round Bush','round-bush-cd2ac0'],['Azalea Bush','azalea-bush-7bb14d'],['Tropical Fern Bush','tropical-fern-bush-c70147'],['Garden Rock','garden-rock-7f5d60'],['Wildflower','wildflower-68d3a1'],['Wooden Fence','wooden-fence-3d8ee7'],['Lantern Post','lantern-post-f47665'],['Paper Lantern','paper-lantern-3387e9'],['Toadstool','toadstool-257a4a'],['Wooden Bench','wooden-bench-02e2c8'],['Japanese Koi Pond','japanese-koi-pond-78d204'],['Flower Bed','flower-bed-708e73'],['Owl','owl-base'],['Beehive','beehive-2e70bf'],['Plaza Fountain','plaza-fountain-5a5f6e'],["Witch's Broom",'witch-s-broom-ec84c6'],['Alchemy Workbench','alchemy-workbench-117b73'],['Stone Well','stone-well-b2dfcd'],['Signpost','signpost-8287c3'],['Mushroom Cluster','mushroom-cluster-18dc1d']];
+const CREDIT=[['Armchair','armchair-980c7c'],['Bookshelf','bookshelf-5e881a'],['Area Rug','area-rug-5c56e2'],['Porch Rocking Chair','porch-rocking-chair-89b2d7'],['Woven Storage Basket','woven-storage-basket-983d80'],['Floor Houseplant','floor-houseplant-8fad17'],['Potted Autumn Mums','potted-autumn-mums-08db8c'],['Dining Table','dining-table-7af83a'],['Dining Chair','dining-chair-530532'],['Bed','bed-6e10e8'],['Bedside Table','bedside-table-740c6b'],['Table Lamp','table-lamp-e25998'],['Chest of Drawers','chest-of-drawers-cbe3e7'],['Wardrobe','wardrobe-f3b2f2'],['Saloon Upright Piano','saloon-upright-piano-4b9c64'],['Gilded Harp','gilded-harp-f32566'],['Alcove Bookcase','alcove-bookcase-83894d'],['Treasure Chest','treasure-chest-c2ac4f'],['Wall Clock','wall-clock-05f8ff'],['Framed Wall Art','framed-wall-art-d2c8a2'],['Dressing Mirror','dressing-mirror-7c0871'],['Crystal Cluster','crystal-cluster-78f2d7'],['Divination Orb','divination-orb-115d77'],['Candle Spike Cluster','candle-spike-cluster-d7c566'],['Iron Chandelier','iron-chandelier-1337dc'],['Floor Lamp','floor-lamp-f0ba3f'],['Velvet Tub Chair','velvet-tub-chair-b0b5f8'],['Sofa','sofa-9c0e7e'],['Spirit Lantern','spirit-lantern-8d1bfc'],['Side Table','side-table-2ea5c0'],['Spellbook','spellbook-1e8dfe'],['Wool Rug','wool-rug-ab2bd1'],['Coffee Table','coffee-table-acc698'],['Thatched Cottage','thatched-cottage-0e63f5'],['Cauldron On Coals','cauldron-on-coals-ddbab6'],['Frog','frog-base'],['Market Stall','market-stall-94937d'],['Curbside Mailbox','curbside-mailbox-0e0736'],['Trailhead Sign','trailhead-sign-aa29e1'],['Lotus Flower Cluster','lotus-flower-cluster-bc129a'],['Wheat Crop','wheat-crop-7e08e6'],['Glowing Bonnet Mushroom','glowing-bonnet-mushroom-13f518'],['Berry Bush','berry-bush-ee4812'],['Pumpkin Crop','pumpkin-crop-7de137'],['Fern Clump','fern-clump-90ff4b'],['Turnip Crop','turnip-crop-a5b3b7'],['Sunflower','sunflower-80ce15'],['Oak Tree','oak-tree-50ee7c'],['Pine Tree','pine-tree-3ea075'],['Tall Pine Tree','tall-pine-tree-ab4108'],['Birch Tree','birch-tree-181b33'],['Cherry Blossom Tree','cherry-blossom-tree-3f7ab7'],['Bush','bush-8bb596'],['Round Bush','round-bush-cd2ac0'],['Azalea Bush','azalea-bush-7bb14d'],['Tropical Fern Bush','tropical-fern-bush-c70147'],['Garden Rock','garden-rock-7f5d60'],['Wildflower','wildflower-68d3a1'],['Wooden Fence','wooden-fence-3d8ee7'],['Lantern Post','lantern-post-f47665'],['Paper Lantern','paper-lantern-3387e9'],['Toadstool','toadstool-257a4a'],['Wooden Bench','wooden-bench-02e2c8'],['Japanese Koi Pond','japanese-koi-pond-78d204'],['Flower Bed','flower-bed-708e73'],['Owl','owl-base'],['Beehive','beehive-2e70bf'],['Plaza Fountain','plaza-fountain-5a5f6e'],["Witch's Broom",'witch-s-broom-ec84c6'],['Alchemy Workbench','alchemy-workbench-117b73'],['Stone Well','stone-well-b2dfcd'],['Signpost','signpost-8287c3'],['Mushroom Cluster','mushroom-cluster-18dc1d']];
 function renderSettings(){
  return `<section class="card"><label for="rn">Your fox's name</label><div class="row"><input type="text" id="rn" maxlength="20" value="${esc(S.fox.name)}"><button class="btn main" data-act="rename">Save</button></div></section>
  <section class="card"><label for="sens">Mouse sensitivity</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="${prefs.sens}">
+ <label for="mvol" style="margin-top:12px;display:block">Music volume</label><input type="range" id="mvol" min="0" max="1" step="0.05" value="${musicVol()}">
  <div class="row" style="margin-top:12px"><div class="grow1"><strong>Sounds</strong><p class="muted">Soft chimes, birdsong and crickets.</p></div><button class="btn" data-act="sound">${S.sfx?'On':'Off'}</button></div>
  <div class="row" style="margin-top:8px"><div class="grow1"><strong>Lighter graphics</strong><p class="muted">Less grass, no glow, simpler shadows for slower computers.</p></div><button class="btn" data-act="simple">${prefs.simple?'On':'Off'}</button></div></section>
  <section class="card"><h3>Your progress</h3><p class="muted">${cloudOk&&!cloudFail?'Saved to your Claude account, so it is there on any computer you sign in on.':'Saved in this browser on this computer.'} It saves by itself after every action.</p></section>
- <section class="card"><h3>Credits</h3><div class="credits">3D models by Polyfork, used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Colors were changed on some crop models. ${CREDIT.map(([n,s])=>`<a href="https://polyfork.dev/asset/${s}" target="_blank" rel="noopener">${esc(n)}</a>`).join(', ')}. Sky lighting from Poly Haven (CC0), packed by pmndrs/assets. Built with three.js (MIT).</div></section>
+ <section class="card"><h3>Version ${VERSION}</h3><ul class="changes">${CHANGES[0].notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></section>
+ <section class="card"><h3>Credits</h3><div class="credits">3D models by Polyfork, used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Colors were changed on some crop models. ${CREDIT.map(([n,s])=>`<a href="https://polyfork.dev/asset/${s}" target="_blank" rel="noopener">${esc(n)}</a>`).join(', ')}. Sky lighting from Poly Haven (CC0), packed by pmndrs/assets. Music and sounds made in the game. Built with three.js (MIT).</div></section>
  <section class="card"><h3>Start over</h3><p class="muted">Clears the garden, the story and everything you have bought.</p><button class="btn" data-act="reset">Start a new garden</button></section>`;
 }
-const MENU_TITLES={journal:'Journal',brew:'Wisteria\u2019s recipe book',letters:'Letters',shop:"Mossy's stall",settings:'Settings'};
+const MENU_TITLES={home:'Decorate the cottage',shelf:'Wisteria\u2019s potion shelf',journal:'Journal',brew:'Wisteria\u2019s recipe book',letters:'Letters',shop:"Mossy's stall",settings:'Settings'};
 function renderMenu(){
  if(!menu)return;const m=$('#menu'),top=m.scrollTop;
- const avail=['journal',un('mail')&&'letters',un('shop')&&'shop',un('cauldron')&&'brew','settings'].filter(Boolean);
- const tabs=`<div class="tabs">${avail.map(t=>`<button data-act="menu" data-k="${t}" class="${menu.k===t?'on':''}">${{journal:'Journal',letters:'Letters',shop:'Shop',brew:'Recipes',settings:'Settings'}[t]}</button>`).join('')}</div>`;
- const body=menu.k==='brew'?renderBrew():menu.k==='letters'?renderLetters():menu.k==='shop'?renderShop():menu.k==='settings'?renderSettings():renderJournal();
+ const avail=['journal',un('mail')&&'letters',un('shop')&&'shop',un('cauldron')&&'brew',un('home')&&'home','settings'].filter(Boolean);
+ const tabs=`<div class="tabs">${avail.map(t=>`<button data-act="menu" data-k="${t}" class="${menu.k===t?'on':''}">${{journal:'Journal',letters:'Letters',shop:'Shop',brew:'Recipes',home:'Home',settings:'Settings'}[t]}</button>`).join('')}</div>`;
+ const body=menu.k==='home'?renderHome():menu.k==='shelf'?renderShelf():menu.k==='brew'?renderBrew():menu.k==='letters'?renderLetters():menu.k==='shop'?renderShop():menu.k==='settings'?renderSettings():renderJournal();
  m.innerHTML=`<div class="menu-head"><h2>${MENU_TITLES[menu.k]}</h2><button class="x" data-act="close" aria-label="Close">&times;</button></div>${tabs}${body}`;
  m.scrollTop=top;
- const s=document.getElementById('sens');if(s)s.oninput=()=>{prefs.sens=+s.value;savePrefs()};
+ const s=document.getElementById('sens');if(s)s.oninput=()=>{prefs.sens=+s.value;savePrefs()};const mv=document.getElementById('mvol');if(mv)mv.oninput=()=>{prefs.music=+mv.value;savePrefs()};
 }
 function openMenu(k){menu={k};if(k!=='brew')lastBrew=null;$('#menuwrap').hidden=false;$('#pause').hidden=true;renderMenu();releasePointer();keys={};sfx('open')}
 function closeMenu(fromKey){menu=null;$('#menuwrap').hidden=true;sfx('close');if(fromKey||dragMode){if(!dragMode)showPause()}else lockPointer()}
@@ -663,7 +696,7 @@ function closeMenu(fromKey){menu=null;$('#menuwrap').hidden=true;sfx('close');if
 /* ================= HUD ================= */
 const hotItems=()=>CROP_IDS.filter(c=>unlocked(c)&&(cnt(S.seeds,c)>0||S.q>QI.buy||c==='moon'||(c==='lav'&&S.q>=QI.buy)));
 function renderHotbar(){
- const hb=$('#hotbar');const show=S.q>=QI.plant&&$('#start').hidden;hb.classList.toggle('hide',!show);if(!show)return;
+ const hb=$('#hotbar');const show=S.q>=QI.plant&&$('#start').hidden&&!inside;hb.classList.toggle('hide',!show);if(!show)return;
  if(nearCaul()){const it=ingItems();if(!it.includes(S.selIng))S.selIng=it[0];hb.innerHTML=`<div id="hotname">${it.length?'Ingredients \u00b7 '+esc(CROPS[S.selIng].name):'Ingredients'}</div>`+(it.length?it.map((c,i)=>`<div class="slot ${c===S.selIng?'sel':''}"><span class="k">${i+1}</span>${icon(c,'')}<span class="n">${cnt(S.pantry,c)}</span></div>`).join(''):'<div class="none">Harvest some plants to brew with</div>');return}
  const items=hotItems();if(!items.includes(S.sel))S.sel=items[0];
  hb.innerHTML=`<div id="hotname">${esc(CROPS[S.sel].name)} seeds</div>`+items.map((c,i)=>`<div class="slot ${c===S.sel?'sel':''} ${cnt(S.seeds,c)?'':'empty'}"><span class="k">${i+1}</span>${icon(c,'')}<span class="n">${cnt(S.seeds,c)}</span></div>`).join('');
@@ -700,7 +733,9 @@ const ACT={
  sound:()=>{S.sfx=!S.sfx;save();renderMenu();if(S.sfx){ac();sfx('open')}},
  simple:()=>{prefs.simple=!prefs.simple;savePrefs();applyQuality();renderMenu()},
  discok:()=>closeDiscover(),
- reset:(dd,b)=>{if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to clear everything';return}S=fresh();brew=[];lastBrew=null;brewing=null;if(potBottle){scene.remove(potBottle);potBottle=null}save();menu=null;$('#menuwrap').hidden=true;player.set(0,0,9.5);yaw=0;pitch=0;if(fox)fox.position.set(-1.2,0,-7.6);syncWorld(true);refresh();showStart()},
+ reloadnow:()=>{save();setTimeout(()=>location.reload(),400)},updlater:()=>{$('#update').classList.remove('on')},
+ htab:dd=>{homeTab=dd.k;renderMenu();$('#menu').scrollTop=0},hbuy:dd=>homeBuy(dd.id),huse:dd=>{const st=STY[dd.id];if(!st||!ownStyle(st))return;S.home[st.cat]=dd.id;sfx('blip');save();refresh()},hplace:dd=>{const f=FURNI[dd.id];if(!f||!ownFurn(f))return;const i=S.home.furn.indexOf(dd.id);if(i>=0)S.home.furn.splice(i,1);else S.home.furn.push(dd.id);sfx('blip');save();refresh()},
+ reset:(dd,b)=>{if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to clear everything';return}S=fresh();brew=[];lastBrew=null;brewing=null;if(inside){inside=false;setInsideVis()}if(potBottle){scene.remove(potBottle);potBottle=null}save();menu=null;$('#menuwrap').hidden=true;player.set(0,0,9.5);yaw=0;pitch=0;if(fox)fox.position.set(-1.2,0,-7.6);syncWorld(true);refresh();showStart()},
  pick:dd=>{const f=document.getElementById('foxname');if(f)f.value=dd.n},
  begin:()=>{const f=document.getElementById('foxname');if(f&&!S.fox.name){S.fox.name=(f.value||'').trim().slice(0,20)||rnd(NAMES)}
   ac();save();$('#start').hidden=true;camera.fov=68;camera.updateProjectionMatrix();refresh();lockPointer();
@@ -759,7 +794,7 @@ scene.fog=new THREE.Fog(0xbfd4e8,22,95);
 const wellLight=new THREE.PointLight(0x7fe8ff,0,10,1.6);wellLight.position.set(-8.2,1.6,5.6);scene.add(wellLight);
 
 /* ground: a gentle bowl so the hollow is enclosed */
-const groundH=(x,z)=>{const r=Math.hypot(x,z);if(r<17)return 0;const t=r-17;return Math.pow(t,1.35)*.09*(1+.35*Math.sin(Math.atan2(z,x)*5+r*.15))};
+const groundH=(x,z)=>{if(z<-120)return 0;const r=Math.hypot(x,z);if(r<17)return 0;const t=r-17;return Math.pow(t,1.35)*.09*(1+.35*Math.sin(Math.atan2(z,x)*5+r*.15))};
 const pathSegs=[[0,9,0,.6],[0,-7.1,0,-9.1]];
 function distSeg(px,pz,[ax,az,bx,bz]){const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz)));return Math.hypot(px-ax-t*dx,pz-az-t*dz)}
 {
@@ -777,7 +812,7 @@ function distSeg(px,pz,[ax,az,bx,bz]){const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.
 }
 
 /* loading */
-const MODELS=['cottage','cauldron','frog','stall','mailbox','board','c_moon','c_lav','c_glow','c_berry','c_squash','c_frost','c_ember','c_dusk','oak','pine','tallpine','birch','cherry','bush','roundbush','azalea','fern','rock','wildflower','fence','lantern','paperlantern','toadstool','bench','pond','flowerbed','owl','beehive','fountain','broom','workbench','well','signpost','mushrooms'];
+const MODELS=['f_armchair','f_books','f_rug','f_rocker','f_basket','f_plant','f_mums','f_table','f_chair','f_bed','f_nstand','f_tlamp','f_drawers','f_wardrobe','f_piano','f_harp','f_bookcase','f_chest','f_clock','f_art','f_mirror','f_crystal','f_orb','f_candles','f_chand','f_flamp','f_tub','f_sofa','f_lantern','f_stable','f_spellbook','f_rug2','f_coffee','cottage','cauldron','frog','stall','mailbox','board','c_moon','c_lav','c_glow','c_berry','c_squash','c_frost','c_ember','c_dusk','oak','pine','tallpine','birch','cherry','bush','roundbush','azalea','fern','rock','wildflower','fence','lantern','paperlantern','toadstool','bench','pond','flowerbed','owl','beehive','fountain','broom','workbench','well','signpost','mushrooms'];
 const G={},BOX={};
 const mixers=[];
 function prep(name,g){
@@ -822,6 +857,7 @@ let fox,FOXR=null,foxHop=0,foxGift,foxZ,outfit3d={},frog,owl,stirFx=0;
 const fireflies=[];
 
 function buildWorld(){
+ buildSky();
  /* remap crop colors so they read as the game's magic crops */
  remap('c_lav',(h,s,l)=>h>20&&h<75&&s>.12?[272,Math.min(.62,s+.15),l]:null);
  remap('c_berry',(h,s,l)=>(h<22||h>330)&&s>.35?[212,.32,Math.min(.86,l+.28)]:null);
@@ -829,7 +865,7 @@ function buildWorld(){
  remap('c_ember',(h,s,l)=>h>240&&h<352&&s>.15?[10,.78,Math.max(.35,l)]:null);
  remap('c_dusk',(h,s,l)=>h>14&&h<66&&s>.3&&l>.28?[276,.58,l*.85]:null);
 
- scene.add(inst('cottage',{x:0,z:-11}));COL.push({b:[-3.2,3.2,-13.1,-8.9]});
+ cottageObj=inst('cottage',{x:0,z:-11});scene.add(cottageObj);hitBox(1.5,2.3,.8,'door',0,null,0,1.15,-9.1);LBL.home=label('Cottage');LBL.home.position.set(0,2.75,-8.9);scene.add(LBL.home);COL.push({b:[-3.2,3.2,-13.1,-8.9]});
  // fences around the garden
  for(const side of [-3.75,3.75])for(const z of [-6.2,-4.2,-2.2,-.2]){scene.add(inst('fence',{x:side,z,rot:Math.PI/2}));}
  COL.push({b:[-3.9,-3.6,-7.3,.8]},{b:[3.6,3.9,-7.3,.8]});
@@ -903,10 +939,335 @@ function buildWorld(){
  foxZ=sprite(TEX.zz,.4);foxZ.position.set(.3,.95,.3);fox.add(foxZ);
  buildOutfits();
  buildAmbience();
+ buildInterior();
  // fireflies
  const ffM=new THREE.SpriteMaterial({map:TEX.spark,color:0xe9ff8a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
  for(let k=0;k<40;k++){const s=new THREE.Sprite(ffM);s.scale.setScalar(.18);const a=Math.random()*6.28,r=3+Math.random()*12;s.userData={x:Math.cos(a)*r,z:Math.sin(a)*r,y:.6+Math.random()*1.8,p:Math.random()*6};scene.add(s);fireflies.push(s)}
 }
+/* ================= the cottage: inside, decorating and the potion shelf ================= */
+const IN=new THREE.Vector3(0,0,-160);
+let inside=false,homeG=null,floorMat,wallMat,trimMat,ceilMat,hearthLight,fillLight,wroomLight,fireSpr=[],flameSpr=[],winMats=[],furn3d={},shelfG=null,homeKey='',wdoor=null,wOpen=0,wOpenT=0,cottageObj=null,fadeBusy=false,homeLights=[],HCOL=[],HREC=[],homeTab='furn';
+const FOXBED=new THREE.Vector3(IN.x+1.8,0,IN.z-4.6);
+/* ---- catalog data ---- */
+const FLOOR_DEFS=[
+ ['Honey oak planks','planks',['#c8925a','#b98049','#7a4f2a']],['Walnut planks','planks',['#7a5034','#6a4329','#3e2716']],['Whitewashed planks','planks',['#e9e1d3','#dcd2c1','#a99c86']],['Cherry planks','planks',['#a85a3c','#97492f','#5a2a1a']],['Driftwood planks','planks',['#a59d92','#948b80','#5f584f']],
+ ['Farmhouse pine','wide',['#d9ab6e','#cc9b5c','#8a6236']],['Ebony boards','wide',['#4a372f','#3f2e27','#1a120e']],
+ ['Oak chevron','herring',['#c7935c','#b57f49','#6e4626']],['Walnut chevron','herring',['#7d5236','#6b452c','#3a2416']],['Rosewood chevron','herring',['#b8786e','#a6665d','#6a3a34']],
+ ['Cream and sage check','checker',['#efe6d2','#a9bf94','#8a9c78']],['Black and white check','checker',['#f2efe8','#3a3640','#888888']],['Strawberry check','checker',['#f6e2e0','#e9a0a6','#cc7777']],['Lavender check','checker',['#f1ecf6','#b9a6d9','#9a85c0']],['Bluebell check','checker',['#eef3f8','#8fb0d8','#6f90b8']],
+ ['Terracotta tiles','tiles',['#c9744a','#b5633c','#e8d9c2']],['Mint tiles','tiles',['#b8e2cf','#a2d3bd','#f4f1e8']],['Sky tiles','tiles',['#b9d4ef','#a3c3e4','#f4f1e8']],
+ ['Honeycomb tiles','hex',['#e8b84e','#d7a33a','#7a5520']],['Mossy hex stones','hex',['#8c9a7a','#7a8869','#4c5640']],
+ ['Garden flagstones','flags',['#a9a091','#958c7e','#5f6b4a']],['Moonstone flags','flags',['#c9cbd8','#b3b6c8','#7a7e94']],
+ ['Moss carpet','moss',['#6f8f4a','#87a85c','#4f6b34']],['Starlight floor','stars',['#1f2350','#2c3170','#ffe9a8'],1]
+];
+const WALL_DEFS=[
+ ['Warm plaster','plaster',['#efe2c8','#e3d1b0','#d8c6a4']],['Rose plaster','plaster',['#f2d6d1','#e8c2bc','#d9aaa2']],['Sage plaster','plaster',['#d6dfc8','#c6d1b4','#aebb9a']],['Sky plaster','plaster',['#d6e4f0','#c3d6e8','#a8c0d8']],['Lilac plaster','plaster',['#e4daf0','#d4c6e8','#bba8d6']],
+ ['Candy stripe','stripes',['#f9e7ea','#efbcc6','#ffffff']],['Mint stripe','stripes',['#e8f5ee','#b9e0cc','#ffffff']],['Butter stripe','stripes',['#fbf3d6','#f2dc95','#ffffff']],['Navy stripe','stripes',['#eef0f6','#4a5b88','#ffffff']],
+ ['Cream pinstripe','pin',['#f3ead8','#d2bf98','#ffffff']],['Sage pinstripe','pin',['#e2e9d6','#a3b48d','#ffffff']],
+ ['Cream polka dots','dots',['#f4ead6','#d7b98a','#ffffff']],['Blush polka dots','dots',['#f8e1e1','#e7a3aa','#ffffff']],['Teal polka dots','dots',['#d9efec','#6fb4ae','#ffffff']],
+ ['Meadow flowers','flowers',['#f3eedd','#f2a7b8','#f6d36b']],['Lavender sprigs','flowers',['#eef0e6','#a98bd6','#f3e3a0']],['Forget-me-nots','flowers',['#eef4f6','#8fb7e8','#f6dd75']],['Rose garden','flowers',['#f6efe6','#d86a7a','#f4d77c']],
+ ['Night moons','moons',['#2e3263','#f4e3a1','#cfd6ff']],['Dusk moons','moons',['#6d4f86','#ffd59a','#ffc1d6']],['Cream moons','moons',['#f4ecd8','#c7a35a','#9a8fc4']],
+ ['Fern fronds','leaves',['#eef2e2','#7fa56a','#5d7f4c']],['Autumn leaves','leaves',['#f7ecdc','#d9824a','#a3542e']],['Ivy trail','leaves',['#e8eedf','#4f8a5a','#3b6a44']],
+ ['Plum harlequin','diamonds',['#efe4f2','#c2a5d2','#8a6aa0']],['Sage harlequin','diamonds',['#e9efdf','#b3c69f','#7f9670']],
+ ['Red gingham','gingham',['#fbf4ef','#d9605e','#d9605e']],['Blue gingham','gingham',['#f4f7fb','#6b8fd0','#6b8fd0']],['Green gingham','gingham',['#f4f8f0','#73a86c','#73a86c']],
+ ['Mermaid scales','scallop',['#bfe6e1','#a3d7d2','#ffffff']],['Peach scallops','scallop',['#fbe4d4','#f5caa8','#ffffff']],
+ ['Toadstool paper','mush',['#f4ecd9','#d8574a','#efe2c4']],['Starlight paper','stars',['#1f2452','#2c336e','#ffe39a'],1]
+];
+const TRIM_DEFS=[['Honey oak','#b5824f'],['Walnut','#6b4329'],['White paint','#f2eee6'],['Sage paint','#9fb08c'],['Rose paint','#d9a0a0'],['Sky paint','#9cbcd8'],['Lilac paint','#b7a2d4'],['Butter paint','#e8cf7f'],['Charcoal','#3e3b40'],['Forest green','#3f6b4a'],['Navy','#34446e'],['Terracotta','#b8613f']];
+const ROOF_DEFS=[['Golden thatch','#c4a46a'],['Mossy thatch','#7d8a4a'],['Rose tiles','#c97a80'],['Slate blue','#5f7392'],['Plum','#7a5a8e'],['Sage','#8fa37a'],['Snowcap white','#e8eef2'],['Autumn red','#b0533a'],['Midnight','#2e3557'],['Sunflower','#e2b84a']];
+const EXT_DEFS=[['Cream plaster','#ece0c6'],['Blush pink','#f2c9c6'],['Mint','#c9e8d6'],['Lavender','#d9cdea'],['Sky blue','#c8dcef'],['Butter yellow','#f6e3a4'],['Peach','#f6cdb0'],['Stone grey','#b8b6b0'],['Sage','#c6d1b2'],['Snow white','#f6f4ef']];
+const TIMBER_DEFS=[['Dark oak','#6e5131'],['Honey oak','#b5824f'],['White','#f0ece4'],['Charcoal','#333037'],['Forest green','#355e3f'],['Navy','#2f3d63'],['Burgundy','#6e2b33'],['Lilac','#9d86c2']];
+const DOOR_DEFS=[['Oak','#8a6a43'],['Cherry red','#b8393b'],['Cornflower','#4f6fb8'],['Fern green','#4f8a52'],['Plum','#6e4a8a'],['Sunny yellow','#e0b83a'],['Rosy pink','#e08ea0'],['Teal','#2f8a88']];
+const CATN={floor:'Floors',wall:'Wallpaper',trim:'Trim and beams',roof:'Roof',ext:'Outside walls',timber:'Outside timber',door:'Front door'};
+const STYLES=[],STY={};
+function addStyles(cat,defs,cost,star){defs.forEach((d,i)=>{const s={id:cat+i,cat,name:d[0],pat:Array.isArray(d[2])?d[1]:null,cols:Array.isArray(d[2])?d[2]:[d[1]],special:!!d[3],def:i===0,cost:i?Math.round(cost[0]+i*cost[1]):0,star:i?Math.floor(i*star):0};if(s.special){s.cost=0;s.star=0}STYLES.push(s);STY[s.id]=s})}
+addStyles('floor',FLOOR_DEFS,[14,6],1.5);addStyles('wall',WALL_DEFS,[12,5],1.15);addStyles('trim',TRIM_DEFS,[10,7],2);
+addStyles('roof',ROOF_DEFS,[25,14],3);addStyles('ext',EXT_DEFS,[20,12],2.5);addStyles('timber',TIMBER_DEFS,[15,9],2);addStyles('door',DOOR_DEFS,[10,7],1.5);
+const FMOD={armchair:'armchair-980c7c',books:'bookshelf-5e881a',rug:'area-rug-5c56e2',rocker:'porch-rocking-chair-89b2d7',basket:'woven-storage-basket-983d80',plant:'floor-houseplant-8fad17',mums:'potted-autumn-mums-08db8c',table:'dining-table-7af83a',chair:'dining-chair-530532',bed:'bed-6e10e8',nstand:'bedside-table-740c6b',tlamp:'table-lamp-e25998',drawers:'chest-of-drawers-cbe3e7',wardrobe:'wardrobe-f3b2f2',piano:'saloon-upright-piano-4b9c64',harp:'gilded-harp-f32566',bookcase:'alcove-bookcase-83894d',chest:'treasure-chest-c2ac4f',clock:'wall-clock-05f8ff',art:'framed-wall-art-d2c8a2',mirror:'dressing-mirror-7c0871',crystal:'crystal-cluster-78f2d7',orb:'divination-orb-115d77',candles:'candle-spike-cluster-d7c566',chand:'iron-chandelier-1337dc',flamp:'floor-lamp-f0ba3f',tub:'velvet-tub-chair-b0b5f8',sofa:'sofa-9c0e7e',lantern:'spirit-lantern-8d1bfc',stable:'side-table-2ea5c0',spellbook:'spellbook-1e8dfe',rug2:'wool-rug-ab2bd1',coffee:'coffee-table-acc698'};
+const HPI=Math.PI/2;
+const FURN=[
+ {id:'armchair',name:'Red armchair',d:'Wisteria\u2019s favorite seat by the fire',p:[{m:'armchair',x:-2.4,z:-3.2,f:[0,-5.6],s:1.15}],r:.6,cost:0,star:0},
+ {id:'books',name:'Little bookshelf',d:'Where Wisteria kept her journal',p:[{m:'books',x:-6.6,z:-4.7,rot:HPI,s:3}],r:.7,cost:0,star:0},
+ {id:'rug',name:'Hearth rug',d:'Soft underfoot, right by the fire',p:[{m:'rug',x:0,z:-3.4,s:1.8}],r:0,cost:20,star:0},
+ {id:'basket',name:'Woven basket',d:'For yarn, apples or a napping fox',p:[{m:'basket',x:-3.7,z:-5.4,s:1.2}],r:.35,cost:12,star:0},
+ {id:'rocker',name:'Rocking chair',d:'Creaks in a comforting way',p:[{m:'rocker',x:2.4,z:-3.2,f:[0,-5.6],s:1.1}],r:.5,cost:30,star:1},
+ {id:'plant',name:'Leafy houseplant',d:'It likes the corner by the window',p:[{m:'plant',x:-6.3,z:5.3}],r:.45,cost:18,star:1},
+ {id:'mums',name:'Autumn mums',d:'A pot of warm orange blooms',p:[{m:'mums',x:3.7,z:-5.4}],r:.4,cost:15,star:1},
+ {id:'table',name:'Dining table',d:'Room for tea with friends',p:[{m:'table',x:3.6,z:1.4,s:1.1}],r:1.05,cost:40,star:2},
+ {id:'chairs',name:'Two dining chairs',d:'One for you, one for a guest',p:[{m:'chair',x:3.6,z:.55,f:[3.6,1.4]},{m:'chair',x:3.6,z:2.25,f:[3.6,1.4]}],r:.3,cost:30,star:2},
+ {id:'flamp',name:'Reading lamp',d:'A warm pool of light for books',p:[{m:'flamp',x:-3.6,z:-2.3}],r:.25,cost:30,star:2,light:[0xffd9a0,1.65,3,6]},
+ {id:'clock',name:'Wall clock',d:'Ticks softly, never in a hurry',p:[{m:'clock',x:2.6,z:5.96,y:.45,rot:Math.PI}],r:0,cost:25,star:2},
+ {id:'rug2',name:'Dining rug',d:'A patterned rug for the table',p:[{m:'rug2',x:3.6,z:1.4,rot:HPI,s:.95}],r:0,cost:25,star:3},
+ {id:'art',name:'Landscape painting',d:'Hills at sunset, painted by Wisteria',p:[{m:'art',x:-3.8,z:-5.96,y:.1,s:1.3}],r:0,cost:30,star:3},
+ {id:'candles',name:'Candle stand',d:'A cluster of tall glowing candles',p:[{m:'candles',x:1.45,z:5.45,s:3.4}],r:.3,cost:35,star:3,light:[0xffc070,1.4,2.2,5]},
+ {id:'bed',name:'Cozy bed',d:'Thick quilts for long naps',p:[{m:'bed',x:-5.6,z:3.5,rot:HPI}],r:1.0,cost:60,star:3},
+ {id:'coffee',name:'Coffee table',d:'For teacups and a good book',p:[{m:'coffee',x:0,z:-2.0}],r:.5,cost:35,star:4},
+ {id:'nstand',name:'Bedside table and lamp',d:'A little lamp for reading in bed',p:[{m:'nstand',x:-6.5,z:5.05,rot:HPI},{m:'tlamp',x:-6.5,z:5.05,y:.55}],r:.3,cost:35,star:4,light:[0xffe0b0,1.05,1.8,4]},
+ {id:'drawers',name:'Chest of drawers',d:'Full of scarves and dried flowers',p:[{m:'drawers',x:-3.4,z:5.6,rot:Math.PI}],r:.55,cost:45,star:4},
+ {id:'mirror',name:'Standing mirror',d:'Check your witch hat before going out',p:[{m:'mirror',x:6.5,z:-5.0,rot:-HPI}],r:.4,cost:40,star:4},
+ {id:'wardrobe',name:'Wardrobe',d:'Roomy enough for three cloaks',p:[{m:'wardrobe',x:6.62,z:4.8,rot:-HPI}],r:.6,cost:70,star:5},
+ {id:'bookcase',name:'Tall bookcase',d:'Floor to ceiling stories',p:[{m:'bookcase',x:-6.62,z:-3.0,rot:HPI}],r:.5,cost:55,star:5},
+ {id:'tub',name:'Velvet chair',d:'Plush, red and very sinkable',p:[{m:'tub',x:-1.4,z:1.6,f:[0,-3]}],r:.5,cost:45,star:5},
+ {id:'sofa',name:'Plush sofa',d:'Facing the fire, of course',p:[{m:'sofa',x:0,z:-.9,f:[0,-6],s:1.05}],r:.55,cost:85,star:6},
+ {id:'chest',name:'Treasure chest',d:'Nobody knows what Wisteria kept in it',p:[{m:'chest',x:-1.9,z:5.45,rot:Math.PI}],r:.5,cost:55,star:6},
+ {id:'crystal',name:'Amethyst cluster',d:'Hums quietly on full moons',p:[{m:'crystal',x:-6.25,z:-5.4,s:1.8}],r:.35,cost:50,star:7,light:[0xb48cff,.7,1.2,4]},
+ {id:'chand',name:'Iron chandelier',d:'Candles all the way around',p:[{m:'chand',x:0,z:-.6,y:.6}],r:0,cost:90,star:8,light:[0xffd9a0,2.7,3.5,14]},
+ {id:'lantern',name:'Spirit lantern',d:'A gentle green-blue glow',p:[{m:'lantern',x:-.95,z:5.45,s:1.6}],r:.25,cost:60,star:8,light:[0x8ff0d8,.6,1.4,4]},
+ {id:'piano',name:'Upright piano',d:'Slightly out of tune, perfectly cozy',p:[{m:'piano',x:6.45,z:1.6,rot:-HPI,s:1.1}],r:.85,cost:120,star:9},
+ {id:'orb',name:'Seeing orb',d:'Shows the weather tomorrow. Mostly.',p:[{m:'stable',x:5.0,z:-5.3},{m:'orb',x:5.0,z:-5.3,y:.51,s:1.2}],r:.35,cost:80,star:10,light:[0x9fe0ff,.9,1.4,4]},
+ {id:'harp',name:'Golden harp',d:'Plays a little tune when the wind blows',p:[{m:'harp',x:5.6,z:-.6,f:[0,0],s:1.2}],r:.4,cost:150,star:14}
+];
+const FURNI={};FURN.forEach(f=>FURNI[f.id]=f);
+const ownStyle=s=>s.def||(s.special?S.known.length>=RECIPES.length:S.home.own.includes(s.id));
+const ownFurn=f=>f.cost===0||S.home.own.includes(f.id);
+/* ---- pattern painting ---- */
+let pseed=1;const sr=()=>{pseed=(pseed*16807)%2147483647;return (pseed-1)/2147483646};
+const mixHex=(a,b,t)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString();
+function nine(S,fn){for(const dx of [-S,0,S])for(const dy of [-S,0,S])fn(dx,dy)}
+function paint(x,S,pat,c,seed){
+ pseed=seed||7;x.globalAlpha=1;x.fillStyle=c[0];x.fillRect(0,0,S,S);
+ if(pat==='planks'||pat==='wide'){const rows=pat==='wide'?5:8,h=S/rows;for(let r=0;r<rows;r++){let px=-sr()*S*.5;while(px<S){const len=S*(.35+sr()*.5);x.fillStyle=mixHex(c[0],c[1],sr());x.fillRect(px,r*h,len,h);x.strokeStyle=c[2];x.globalAlpha=.13;x.lineWidth=1;for(let g=0;g<3;g++){const gy=r*h+h*(.2+sr()*.6);x.beginPath();x.moveTo(px,gy);x.bezierCurveTo(px+len*.3,gy+(sr()-.5)*h*.3,px+len*.7,gy+(sr()-.5)*h*.3,px+len,gy);x.stroke()}x.globalAlpha=.6;x.fillStyle=c[2];x.fillRect(px,r*h,2,h);x.globalAlpha=1;px+=len}x.globalAlpha=.6;x.fillStyle=c[2];x.fillRect(0,r*h,S,2);x.globalAlpha=1}}
+ else if(pat==='herring'){const cw=S/4,pw=S/14;for(let i=0;i<4;i++){x.save();x.beginPath();x.rect(i*cw,0,cw,S);x.clip();const dir=i%2?1:-1;for(let k=-S*1.2;k<S*1.3;k+=pw){x.fillStyle=mixHex(c[0],c[1],sr());x.beginPath();x.moveTo(i*cw,k);x.lineTo(i*cw+cw,k+dir*cw);x.lineTo(i*cw+cw,k+dir*cw+pw);x.lineTo(i*cw,k+pw);x.closePath();x.fill();x.strokeStyle=c[2];x.globalAlpha=.5;x.lineWidth=1.5;x.stroke();x.globalAlpha=1}x.restore();x.fillStyle=c[2];x.globalAlpha=.5;x.fillRect(i*cw,0,2,S);x.globalAlpha=1}}
+ else if(pat==='checker'){const n=4,s=S/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){x.fillStyle=(i+j)%2?c[1]:mixHex(c[0],c[1],sr()*.08);x.fillRect(i*s,j*s,s,s)}x.strokeStyle=c[2];x.globalAlpha=.3;x.lineWidth=2;for(let i=0;i<=n;i++){x.beginPath();x.moveTo(i*s,0);x.lineTo(i*s,S);x.moveTo(0,i*s);x.lineTo(S,i*s);x.stroke()}x.globalAlpha=1}
+ else if(pat==='tiles'){x.fillStyle=c[2];x.fillRect(0,0,S,S);const n=4,s=S/n,g=S/90;for(let i=0;i<n;i++)for(let j=0;j<n;j++){x.fillStyle=mixHex(c[0],c[1],sr());x.fillRect(i*s+g,j*s+g,s-2*g,s-2*g);x.fillStyle='#ffffff';x.globalAlpha=.12;x.fillRect(i*s+g,j*s+g,s-2*g,s*.18);x.globalAlpha=1}}
+ else if(pat==='hex'){x.fillStyle=c[2];x.fillRect(0,0,S,S);const w=S/6,h=S/8,R=w/Math.sqrt(3)*.96,sy=h/(1.5*R/.96);for(let r=-1;r<=8;r++)for(let q=-1;q<=6;q++){const cx=q*w+(r%2?w/2:0),cy=r*h;x.fillStyle=mixHex(c[0],c[1],sr());x.beginPath();for(let k=0;k<6;k++){const a=-Math.PI/2+k*Math.PI/3;x.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a)*sy)}x.closePath();x.fill()}}
+ else if(pat==='flags'){x.fillStyle=c[2];x.fillRect(0,0,S,S);const g=S/80;const sp=(x0,y0,w,h,d)=>{if(d>3||(w<S/5&&h<S/5)||(d>1&&sr()<.2)){x.fillStyle=mixHex(c[0],c[1],sr());x.beginPath();x.roundRect(x0+g,y0+g,w-2*g,h-2*g,S/60);x.fill();return}if(w>h){const k=w*(.35+sr()*.3);sp(x0,y0,k,h,d+1);sp(x0+k,y0,w-k,h,d+1)}else{const k=h*(.35+sr()*.3);sp(x0,y0,w,k,d+1);sp(x0,y0+k,w,h-k,d+1)}};sp(0,0,S,S,0)}
+ else if(pat==='moss'){for(let k=0;k<1400;k++){x.fillStyle=k%3?c[1]:c[2];x.globalAlpha=.35;const px=sr()*S,py=sr()*S,r=S/220+sr()*S/120;x.beginPath();x.arc(px,py,r,0,7);x.fill()}x.globalAlpha=1}
+ else if(pat==='stars'){const gr=x.createLinearGradient(0,0,S,S);gr.addColorStop(0,c[0]);gr.addColorStop(1,c[1]);x.fillStyle=gr;x.fillRect(0,0,S,S);x.fillStyle=c[2];for(let k=0;k<70;k++){const px=sr()*S,py=sr()*S,r=S/400+sr()*S/180;x.globalAlpha=.5+sr()*.5;x.beginPath();x.arc(px,py,r,0,7);x.fill()}x.globalAlpha=1;for(let k=0;k<5;k++){const px=S*(.1+sr()*.8),py=S*(.1+sr()*.8),r=S/28;x.fillStyle=c[2];x.beginPath();x.arc(px,py,r,0,7);x.fill();x.fillStyle=mixHex(c[0],c[1],.5);x.beginPath();x.arc(px+r*.45,py-r*.2,r*.9,0,7);x.fill()}}
+ else if(pat==='plaster'){for(let k=0;k<70;k++){x.fillStyle=k%2?c[1]:c[2];x.globalAlpha=.12;x.beginPath();x.arc(sr()*S,sr()*S,S/14+sr()*S/10,0,7);x.fill()}x.globalAlpha=1}
+ else if(pat==='stripes'){for(let i=0;i<4;i++){if(i%2){x.fillStyle=c[1];x.fillRect(i*S/4,0,S/4,S)}x.fillStyle=c[2];x.globalAlpha=.7;x.fillRect(i*S/4+S/4-S/64,0,S/128,S);x.globalAlpha=1}}
+ else if(pat==='pin'){x.fillStyle=c[1];for(let i=0;i<8;i++)x.fillRect(i*S/8,0,S/70,S)}
+ else if(pat==='dots'){x.fillStyle=c[1];for(let j=0;j<4;j++)for(let i=0;i<4;i++){const px=i*S/4+(j%2?S/8:0)+S/16,py=j*S/4+S/8;nine(S,(dx,dy)=>{x.beginPath();x.arc(px+dx,py+dy,S/22,0,7);x.fill()})}}
+ else if(pat==='flowers'){for(let j=0;j<3;j++)for(let i=0;i<3;i++){const px=i*S/3+(j%2?S/6:0)+S/12,py=j*S/3+S/6;nine(S,(dx,dy)=>{const cx=px+dx,cy=py+dy;x.fillStyle='#8db07a';x.beginPath();x.ellipse(cx+S/26,cy+S/22,S/40,S/90,.6,0,7);x.fill();x.fillStyle=c[1];for(let k=0;k<5;k++){const a=k*Math.PI*2/5;x.beginPath();x.arc(cx+Math.cos(a)*S/40,cy+Math.sin(a)*S/40,S/42,0,7);x.fill()}x.fillStyle=c[2];x.beginPath();x.arc(cx,cy,S/70,0,7);x.fill()})}}
+ else if(pat==='moons'){for(let j=0;j<3;j++)for(let i=0;i<3;i++){const px=i*S/3+(j%2?S/6:0)+S/12,py=j*S/3+S/6;nine(S,(dx,dy)=>{const cx=px+dx,cy=py+dy,r=S/22;x.fillStyle=c[1];x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle=c[0];x.beginPath();x.arc(cx+r*.5,cy-r*.25,r*.9,0,7);x.fill();x.fillStyle=c[2];const sx=cx+S/9,sy=cy+S/12;x.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,rr=k%2?S/160:S/50;x.lineTo(sx+Math.cos(a)*rr,sy+Math.sin(a)*rr)}x.closePath();x.fill()})}}
+ else if(pat==='leaves'){for(let j=0;j<4;j++)for(let i=0;i<4;i++){const px=i*S/4+(j%2?S/8:0)+S/16,py=j*S/4+S/8;nine(S,(dx,dy)=>{x.save();x.translate(px+dx,py+dy);x.rotate((i+j)%2?.7:-.7);x.fillStyle=c[1];x.beginPath();x.ellipse(0,0,S/22,S/56,0,0,7);x.fill();x.strokeStyle=c[2];x.lineWidth=S/256;x.beginPath();x.moveTo(-S/18,0);x.lineTo(S/22,0);x.stroke();x.restore()})}}
+ else if(pat==='diamonds'){const w=S/4,h=S/2;for(let j=0;j<3;j++)for(let i=0;i<5;i++){const cx=i*w+(j%2?w/2:0),cy=j*h/2;x.fillStyle=(i+j)%2?c[1]:c[0];x.beginPath();x.moveTo(cx,cy-h/4);x.lineTo(cx+w/2,cy);x.lineTo(cx,cy+h/4);x.lineTo(cx-w/2,cy);x.closePath();x.fill();x.strokeStyle=c[2];x.globalAlpha=.35;x.lineWidth=1.5;x.stroke();x.globalAlpha=1}}
+ else if(pat==='gingham'){x.fillStyle=c[1];x.globalAlpha=.42;for(let i=0;i<4;i++){x.fillRect(i*S/4,0,S/8,S);x.fillRect(0,i*S/4,S,S/8)}x.globalAlpha=1}
+ else if(pat==='scallop'){const w=S/4,h=S/8;for(let r=8;r>=-1;r--)for(let i=-1;i<=4;i++){const cx=i*w+(r%2?w/2:0),cy=r*h;x.fillStyle=(i+r)%2?c[1]:c[0];x.beginPath();x.arc(cx,cy,w/2,0,Math.PI);x.closePath();x.fill();x.strokeStyle=c[2];x.globalAlpha=.6;x.lineWidth=2;x.beginPath();x.arc(cx,cy,w/2,0,Math.PI);x.stroke();x.globalAlpha=1}}
+ else if(pat==='mush'){for(let j=0;j<3;j++)for(let i=0;i<3;i++){const px=i*S/3+(j%2?S/6:0)+S/12,py=j*S/3+S/6;nine(S,(dx,dy)=>{const cx=px+dx,cy=py+dy;x.fillStyle=c[2];x.fillRect(cx-S/90,cy,S/45,S/22);x.fillStyle=c[1];x.beginPath();x.arc(cx,cy+S/200,S/28,Math.PI,0);x.fill();x.fillStyle='#ffffff';x.beginPath();x.arc(cx-S/70,cy-S/80,S/180,0,7);x.arc(cx+S/90,cy-S/55,S/200,0,7);x.fill()})}}
+}
+const TEXC={};
+function styleTex(s){if(TEXC[s.id])return TEXC[s.id];const S=s.cat==='floor'?512:256;const t=canvasTex(S,S,(x)=>paint(x,S,s.pat,s.cols,s.id.length*31+STYLES.indexOf(s)*7));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;TEXC[s.id]=t;return t}
+const SWC={};
+function swatch(s){if(!s.pat)return `background:${s.cols[0]}`;if(SWC[s.id]===undefined){try{const c=document.createElement('canvas');c.width=c.height=96;paint(c.getContext('2d'),96,s.pat,s.cols,s.id.length*31+STYLES.indexOf(s)*7);SWC[s.id]=c.toDataURL()||''}catch(e){SWC[s.id]=''}}return SWC[s.id]&&SWC[s.id].length>30?`background-image:url(${SWC[s.id]});background-size:cover`:`background:${s.cols[0]}`}
+/* ---- building the inside ---- */
+function hplane(w,h,tile,mat){const g=new THREE.PlaneGeometry(w,h);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/tile,uv.getY(i)*h/tile);const m=new THREE.Mesh(g,mat);m.receiveShadow=true;return m}
+function hbox(w,h,d,mat,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||homeG).add(m);return m}
+function hwall(w,h,x,y,z,ry,mat,parent){const m=hplane(w,h,1,mat||wallMat);m.position.set(x,y,z);m.rotation.y=ry;(parent||homeG).add(m);return m}
+function hlight(c,i,d,x,y,z,parent){const l=new THREE.PointLight(c,i,d,1.6);l.position.set(x,y,z);l.visible=false;l.userData.on=true;l.userData.base=i;(parent||homeG).add(l);homeLights.push(l);return l}
+function hwindow(x,z,ry){const g=new THREE.Group();g.position.set(x,1.75,z);g.rotation.y=ry;homeG.add(g);const pm=new THREE.MeshBasicMaterial({color:0xcfe8ff});winMats.push(pm);const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.4),pm);pane.position.z=.01;g.add(pane);
+ [[0,.74,1.5,.1],[0,-.74,1.6,.14],[-.7,0,.1,1.5],[.7,0,.1,1.5],[0,0,.06,1.4],[0,.05,1.3,.06]].forEach(([px,py,w,h],k)=>{const b=hbox(w,h,k===1?.22:.08,trimMat,px,py,k===1?.08:.04,g)});
+ const gl=sprite(TEX.glow,2.2,true);gl.material.color.set(0xfff2d8);gl.material.opacity=.35;gl.position.z=.2;g.add(gl);pm.userData.gl=gl;return g}
+function buildInterior(){
+ homeG=new THREE.Group();homeG.position.copy(IN);scene.add(homeG);
+ floorMat=new THREE.MeshStandardMaterial({roughness:.8,metalness:0,map:styleTex(STY.floor0)});
+ wallMat=new THREE.MeshStandardMaterial({roughness:.95,metalness:0,map:styleTex(STY.wall0)});
+ trimMat=new THREE.MeshStandardMaterial({color:0xb5824f,roughness:.75});
+ ceilMat=new THREE.MeshStandardMaterial({color:0xf3ead8,roughness:1});
+ const stone=new THREE.MeshStandardMaterial({color:0x9b958c,roughness:1}),stone2=new THREE.MeshStandardMaterial({color:0x857f77,roughness:1}),soot=new THREE.MeshStandardMaterial({color:0x2a1f1a,roughness:1}),woodD=new THREE.MeshStandardMaterial({color:0x6b4a30,roughness:.85}),doorM=new THREE.MeshStandardMaterial({color:0x8a6a43,roughness:.8});
+ const H=3.8;
+ const fl=hplane(14,12,2,floorMat);fl.rotation.x=-HPI;homeG.add(fl);
+ const ce=hplane(14,12,4,ceilMat);ce.rotation.x=HPI;ce.position.y=H;homeG.add(ce);
+ hwall(14,H,0,H/2,-6,0);hwall(12,H,-7,H/2,0,HPI);
+ hwall(6.3,H,-3.85,H/2,6,Math.PI);hwall(6.3,H,3.85,H/2,6,Math.PI);hwall(1.4,H-2.3,0,2.3+(H-2.3)/2,6,Math.PI);
+ hwall(2.8,H,7,H/2,-4.6,-HPI);hwall(8,H,7,H/2,2,-HPI);hwall(1.2,H-2.3,7,2.3+(H-2.3)/2,-2.6,-HPI);
+ // wainscot, rails, beams, posts
+ const wain=(w,x,z,ry)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;homeG.add(g);hbox(w,1,.04,trimMat,0,.5,.02,g);hbox(w,.07,.08,trimMat,0,1.02,.04,g);hbox(w,.14,.06,woodD,0,.07,.03,g)};
+ wain(14,0,-6,0);wain(12,-7,0,HPI);wain(6.3,-3.85,6,Math.PI);wain(6.3,3.85,6,Math.PI);wain(2.8,7,-4.6,-HPI);wain(8,7,2,-HPI);
+ for(const bx of [-5,-2.5,0,2.5,5])hbox(.24,.28,12,trimMat,bx,H-.14,0);
+ for(const [px,pz] of [[-6.88,-5.88],[6.88,-5.88],[-6.88,5.88],[6.88,5.88]])hbox(.24,H,.24,trimMat,px,H/2,pz);
+ // door frames and the front door
+ hbox(.14,2.4,.14,trimMat,-.77,1.2,5.94);hbox(.14,2.4,.14,trimMat,.77,1.2,5.94);hbox(1.68,.14,.14,trimMat,0,2.37,5.94);
+ hbox(1.4,2.3,.08,doorM,0,1.15,5.98);const knob=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),new THREE.MeshStandardMaterial({color:0xd9b25a,metalness:.6,roughness:.35}));knob.position.set(.5,1.05,5.92);homeG.add(knob);
+ hitBox(1.4,2.3,.4,'exit',0,homeG,0,1.15,5.85);
+ hbox(.14,2.4,.14,trimMat,6.94,1.2,-3.27);hbox(.14,2.4,.14,trimMat,6.94,1.2,-1.93);hbox(.14,.14,1.48,trimMat,6.94,2.37,-2.6);
+ wdoor=new THREE.Group();wdoor.position.set(6.98,0,-3.2);homeG.add(wdoor);const leaf=hbox(.07,2.28,1.18,new THREE.MeshStandardMaterial({color:0x7c6aa0,roughness:.8}),0,1.14,.6,wdoor);const k2=knob.clone();k2.position.set(-.05,1.05,1.05);wdoor.add(k2);
+ hitBox(.5,2.3,1.2,'wroom',0,homeG,6.85,1.15,-2.6);
+ // windows
+ hwindow(-4.4,5.95,Math.PI);hwindow(4.4,5.95,Math.PI);hwindow(4.6,-5.95,0);
+ // the hearth
+ hbox(3.0,.15,1.1,stone2,0,.075,-5.45);hbox(.55,1.55,.75,stone,-1.2,.85,-5.62);hbox(.55,1.55,.75,stone,1.2,.85,-5.62);hbox(2.95,.5,.8,stone,0,1.85,-5.6);
+ hbox(3.3,.12,.5,woodD,0,2.16,-5.5);hbox(2.2,H-2.22,.6,stone,0,2.22+(H-2.22)/2,-5.7);hbox(1.9,1.5,.1,soot,0,.85,-5.95);hbox(1.9,.05,.6,soot,0,.17,-5.7);
+ const logM=new THREE.MeshStandardMaterial({color:0x4a3020,roughness:1});for(const [lx,ry] of [[-.25,.25],[.25,-.3],[0,1.4]]){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.9,10),logM);lg.rotation.z=HPI;lg.rotation.y=ry;lg.position.set(lx,ry>1?.42:.28,-5.6);homeG.add(lg)}
+ for(let k=0;k<4;k++){const s=sprite(TEX.spark,.7,true);s.material.color.set(k%2?0xff9a3d:0xffc56a);s.position.set((k-1.5)*.22,.6,-5.45);homeG.add(s);fireSpr.push(s)}
+ const fg=sprite(TEX.glow,2.6,true);fg.material.color.set(0xff8a3d);fg.material.opacity=.55;fg.position.set(0,.7,-5.3);homeG.add(fg);fireSpr.push(fg);
+ hearthLight=hlight(0xff9a50,7,13,0,.8,-4.9);fillLight=hlight(0xffe6c8,2.2,20,0,3.2,0);
+ const candM=new THREE.MeshStandardMaterial({color:0xf6eedc,roughness:.6});for(const cx of [-1.3,1.3,-1.05]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,cx===-1.05?.2:.3,10),candM);const hgt=cx===-1.05?.2:.3;c.position.set(cx,2.22+hgt/2,-5.45);homeG.add(c);const f=sprite(TEX.spark,.16,true);f.material.color.set(0xffc970);f.position.set(cx,2.22+hgt+.07,-5.45);homeG.add(f);flameSpr.push(f)}
+ // fox bed by the fire
+ const cush=new THREE.Mesh(new THREE.TorusGeometry(.38,.13,12,28),new THREE.MeshStandardMaterial({color:0xb5536a,roughness:.9}));cush.rotation.x=HPI;cush.position.set(1.8,.13,-4.6);homeG.add(cush);
+ const cin=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.08,24),new THREE.MeshStandardMaterial({color:0xf3e3c8,roughness:1}));cin.position.set(1.8,.06,-4.6);homeG.add(cin);
+ // decorating book on a little table near the door
+ const st=inst('f_stable',{x:2.9,z:4.9,y:0,tick:false});homeG.add(st);const sb=inst('f_spellbook',{x:2.9,z:4.9,y:.51,s:1.6,rot:.4,tick:false});homeG.add(sb);
+ const sbg=sprite(TEX.spark,.7,true);sbg.material.color.set(0xd9b8ff);sbg.position.set(2.9,.85,4.9);homeG.add(sbg);flameSpr.push(sbg);
+ hitBox(.8,1.2,.8,'decor',0,homeG,2.9,.6,4.9);
+ const dl=label('Decorate');dl.scale.set(2.4,.3,1);dl.position.set(2.9,1.35,4.9);homeG.add(dl);
+ // potion shelf on the west wall
+ const shelfW=new THREE.MeshStandardMaterial({color:0x7a5236,roughness:.85}),back=new THREE.MeshStandardMaterial({color:0x4e3424,roughness:1});
+ hbox(.06,2.4,4.2,back,-6.96,1.45,0);for(const y of [.28,1.42,2.56])hbox(.5,.08,4.2,shelfW,-6.72,y,0);for(const z of [-2.06,-1.03,0,1.03,2.06])hbox(.5,2.36,.07,shelfW,-6.72,1.42,z);
+ hbox(.56,.16,4.36,shelfW,-6.7,2.66,0);const sl=label('Wisteria\u2019s potion shelf');sl.scale.set(3,.37,1);sl.position.set(-6.4,3.05,0);homeG.add(sl);
+ shelfG=new THREE.Group();homeG.add(shelfG);hitBox(.9,2.5,4.2,'shelf',0,homeG,-6.6,1.45,0);
+ hitBox(.9,1.6,1.4,'journal',0,homeG,-6.5,.8,-4.7);
+ // furniture
+ FURN.forEach(f=>{const g=new THREE.Group();g.visible=false;homeG.add(g);f.p.forEach(pp=>{const o=inst('f_'+pp.m,{x:pp.x,z:pp.z,y:pp.y||0,s:pp.s||1,rot:pp.rot||0,tick:false});if(pp.f)o.rotation.y=Math.atan2(pp.f[0]-pp.x,pp.f[1]-pp.z);g.add(o)});
+  let L=null;if(f.light){const p0=f.p[f.p.length-1];L=hlight(f.light[0],f.light[2],f.light[3],p0.x,f.light[1]+(p0.y||0)*0,p0.z);L.userData.on=false}
+  furn3d[f.id]={g,L}});
+ buildWRoom(H);
+}
+function buildWRoom(H){
+ const g=new THREE.Group();homeG.add(g);const wm=new THREE.MeshStandardMaterial({roughness:.95,map:styleTex(STY.wall15)}),fm=new THREE.MeshStandardMaterial({roughness:.8,map:styleTex(STY.floor7)});
+ const fl=hplane(4.8,5.2,2,fm);fl.rotation.x=-HPI;fl.position.set(9.4,0,-2.6);g.add(fl);const ce=hplane(4.8,5.2,4,ceilMat);ce.rotation.x=HPI;ce.position.set(9.4,H,-2.6);g.add(ce);
+ hwall(4.8,H,9.4,H/2,-5.2,0,wm,g);hwall(4.8,H,9.4,H/2,0,Math.PI,wm,g);hwall(5.2,H,11.8,H/2,-2.6,-HPI,wm,g);
+ hwall(2.0,H,7.02,H/2,-4.2,HPI,wm,g);hwall(2.0,H,7.02,H/2,-1.0,HPI,wm,g);hwall(1.2,H-2.3,7.02,2.3+(H-2.3)/2,-2.6,HPI,wm,g);
+ const b=inst('f_bed',{x:10.65,z:-2.6,y:0,rot:-HPI,tick:false});g.add(b);const r=inst('f_rug2',{x:9.2,z:-2.6,y:0,s:.8,tick:false});g.add(r);
+ const c=inst('f_candles',{x:11.3,z:-4.7,y:0,s:3.4,tick:false});g.add(c);const p=inst('f_plant',{x:11.3,z:-.55,y:0,tick:false});g.add(p);const m=inst('f_mums',{x:7.7,z:-.55,y:0,tick:false});g.add(m);
+ const hs=new THREE.Group();hs.position.set(7.8,0,-4.6);g.add(hs);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,1.5,10),new THREE.MeshStandardMaterial({color:0x6b4a30}));pole.position.y=.75;hs.add(pole);const hm=new THREE.MeshStandardMaterial({color:0x4a3570,roughness:.8});const brim=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.025,28),hm);brim.position.y=1.52;hs.add(brim);const cone=new THREE.Mesh(new THREE.ConeGeometry(.19,.55,22),hm);cone.position.set(0,1.8,0);cone.rotation.z=-.3;hs.add(cone);
+ const note=new THREE.Mesh(new THREE.PlaneGeometry(.26,.2),new THREE.MeshStandardMaterial({color:0xfff6e4,roughness:1}));note.rotation.x=-HPI+.15;note.rotation.z=.2;note.position.set(11.05,.66,-2.6);g.add(note);
+ hitBox(.6,.5,.6,'wnote',0,homeG,11.05,.62,-2.6);
+ wroomLight=hlight(0xffd2a0,2.4,8,9.4,2.8,-2.6);
+}
+/* ---- applying the look ---- */
+function recolorCottage(){
+ if(!cottageObj)return;const K=[[.5,.35,.15,'roof'],[.8,.7,.55,'ext'],[.15,.1,.05,'timber'],[.25,.15,.05,'door']];const tg={};
+ K.forEach(k=>{const s=STY[S.home[k[3]]];tg[k[3]]=s&&!s.def?new THREE.Color(s.cols[0]):null});
+ cottageObj.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.color)return;const a=o.geometry.attributes.color;if(!o.userData.orig){const v=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){v[i*3]=a.getX(i);v[i*3+1]=a.getY(i);v[i*3+2]=a.getZ(i)}o.userData.orig=v}
+  const v=o.userData.orig;for(let i=0;i<a.count;i++){const r=v[i*3],gg=v[i*3+1],bb=v[i*3+2];let t=null;for(const k of K){if(Math.abs(r-k[0])<.03&&Math.abs(gg-k[1])<.03&&Math.abs(bb-k[2])<.03){t=tg[k[3]];break}}if(t)a.setXYZ(i,t.r,t.g,t.b);else a.setXYZ(i,r,gg,bb)}a.needsUpdate=true});
+}
+function buildShelf(){
+ shelfG.clear();RECIPES.forEach((r,k)=>{const row=k<4?1:0,col=k%4,z=-1.545+col*1.03,y=row?1.46:.32;const known=S.known.includes(r.id),lv=(S.shelf||{})[r.id]||0;
+  if(known){const n=1+(lv>=2?1:0)+(lv>=3?1:0);for(let j=0;j<n;j++){const b=makeBottle(r.color);b.scale.setScalar(j?1.05:1.35);b.position.set(-6.72,y+.04+(j?.14:.18),z+(j===1?.3:j===2?-.3:0));shelfG.add(b)}
+   if(lv>=1){const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.02,8,28),new THREE.MeshStandardMaterial({color:0xe9b949,metalness:.6,roughness:.3,emissive:0x6a4a10}));ring.rotation.x=HPI;ring.position.set(-6.72,y+.06,z);shelfG.add(ring)}}
+  else{const ghost=new THREE.Mesh(new THREE.SphereGeometry(.15,14,10),new THREE.MeshBasicMaterial({color:0xd8cbb5,transparent:true,opacity:.18,depthWrite:false}));ghost.position.set(-6.72,y+.2,z);shelfG.add(ghost)}
+  const lb=label(known?r.name:'?');lb.scale.set(1.5,.19,1);lb.position.set(-6.45,y+.62,z);shelfG.add(lb)});
+}
+function applyHome(){
+ const k=JSON.stringify(S.home)+'|'+S.known.join(',')+'|'+JSON.stringify(S.shelf||{})+'|'+(S.q>=QI.free);if(k===homeKey||!homeG)return;homeKey=k;
+ floorMat.map=styleTex(STY[S.home.floor]||STY.floor0);floorMat.needsUpdate=true;wallMat.map=styleTex(STY[S.home.wall]||STY.wall0);wallMat.needsUpdate=true;trimMat.color.set((STY[S.home.trim]||STY.trim0).cols[0]);
+ HCOL=[];HREC=[{x1:-1.6,x2:1.6,z1:-6,z2:-5.0},{x1:-7,x2:-6.4,z1:-2.15,z2:2.15}];HCOL.push({x:2.9,z:4.9,r:.35});
+ FURN.forEach(f=>{const on=ownFurn(f)&&S.home.furn.includes(f.id),F=furn3d[f.id];F.g.visible=on;if(F.L){F.L.userData.on=on;F.L.visible=on&&inside}if(on&&f.r)f.p.forEach(pp=>{if(pp.y)return;if(f.id==='sofa'){HCOL.push({x:pp.x-.55,z:pp.z,r:.55},{x:pp.x+.55,z:pp.z,r:.55})}else if(f.id==='bed'){HCOL.push({x:pp.x-.6,z:pp.z,r:.8},{x:pp.x+.5,z:pp.z,r:.8})}else if(f.id==='table'){HCOL.push({x:pp.x-.55,z:pp.z,r:.55},{x:pp.x+.55,z:pp.z,r:.55})}else HCOL.push({x:pp.x,z:pp.z,r:f.r})})});
+ recolorCottage();buildShelf();
+}
+/* ---- going in and out ---- */
+function fadeTo(fn){if(fadeBusy)return;fadeBusy=true;const f=$('#fade');f.classList.add('on');sfx('door');setTimeout(()=>{fn();setTimeout(()=>{f.classList.remove('on');fadeBusy=false},120)},420)}
+function setInsideVis(){homeLights.forEach(l=>l.visible=inside&&l.userData.on);[doorLight,gardenLight,fireLight,wellLight].forEach(l=>l.visible=!inside);curPart='';applyTime();renderHotbar();renderPot()}
+function enterHome(){if(!un('home'))return;fadeTo(()=>{inside=true;player.set(IN.x,0,IN.z+4.9);yaw=0;pitch=-.05;if(fox)fox.position.set(IN.x-1.1,0,IN.z+4.1);setInsideVis();
+ if(!S.flags.inside){S.flags.inside=true;save();setTimeout(()=>dialog([['fox','Welcome inside! Wisteria always said the cottage is bigger on the inside. A witch thing, I think.'],['fox','See the shelf by the wall? That\u2019s her potion shelf. Every recipe you discover gets a bottle there.'],['fox','Brew lots of each one and the shelf fills up with even more bottles. Wisteria loved that.'],['fox','The book by the door is Mossy\u2019s catalog. Floors, wallpaper, furniture, even the paint outside. We can make it ours.'],['fox','That purple door is Wisteria\u2019s room. She always kept it shut.']]),500)}})}
+function exitHome(){fadeTo(()=>{inside=false;player.set(0,0,-7.9);yaw=Math.PI;pitch=0;if(fox)fox.position.set(-1.2,0,-7.6);setInsideVis()})}
+function wroomUse(){
+ if(S.q<QI.free){sfx('blip');say(rnd(['Wisteria always kept this door shut. Maybe when she comes home...','It\u2019s locked. I think she took the key with her.','I sniffed under the door once. Lavender and old books.']));return}
+ wOpenT=wOpenT?0:1;sfx('door');
+ if(!S.flags.wroom){S.flags.wroom=true;save();setTimeout(()=>dialog([['fox','It opened! She must have left it unlocked for us, now that she\u2019s coming home.'],['fox','Look, her old hat. And there\u2019s a note on the pillow.']]),700)}
+}
+function wnoteUse(){dialog([['page','To my dear witch, and to my dear fox. If you are reading this, the Moonwell is awake and the hollow is glowing again. You did that. I will be home soon, so leave a lantern in the window for me. Make yourselves at home. It is yours now, too. With all my love, Wisteria'],['fox','*sniffles* We should keep the cottage extra cozy for her.']])}
+function collideIn(p){
+ const r=.32;let x=p.x-IN.x,z=p.z-IN.z;const open=wOpen>.6;
+ if(open&&x>7.4){x=Math.min(x,11.8-r);z=Math.max(-5.2+r,Math.min(-r,z))}
+ else if(open&&x>7-r&&z>-3.2+r&&z<-2.0-r){/* in the doorway */}
+ else if(open&&x>7-r&&x<=7.4){if(x<7.05)x=7-r;else x=7.4}
+ else{x=Math.max(-7+r,Math.min(7-r,x));z=Math.max(-6+r,Math.min(6-r,z))}
+ if(x<7){for(const c of HCOL){const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz),m=c.r+r;if(d<m&&d>1e-4){x=c.x+dx/d*m;z=c.z+dz/d*m}}
+  for(const b of HREC){const cx=Math.max(b.x1,Math.min(x,b.x2)),cz=Math.max(b.z1,Math.min(z,b.z2)),dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){x=cx+dx/d*r;z=cz+dz/d*r}}}
+ p.x=IN.x+x;p.z=IN.z+z;
+}
+function shelfMilestone(id){if(id==='soup'||!RECIPES.some(r=>r.id===id))return;S.shelf=S.shelf||{};const n=cnt(S.made,id),got=S.shelf[id]||0,lv=[10,25,50].filter(m=>n>=m).length;if(lv>got){S.shelf[id]=lv;S.stars+=lv-got;setTimeout(()=>{toast(`Potion shelf: ${n} ${ITEMS[id].name} brewed! +${lv-got} cottage star${lv-got>1?'s':''}`);sfx('unlock')},5200)}}
+function applyInside(part){
+ sun.intensity=0;hemi.color.setHex(0xfff0dd);hemi.groundColor.setHex(0x7a5a44);hemi.intensity=part==='night'?.5:.75;renderer.toneMappingExposure=1;scene.fog.near=60;scene.fog.far=240;doorLight.intensity=0;
+ const wc=part==='day'?0xd6ecff:part==='dusk'?0xffc18f:0x2b316e;winMats.forEach(m=>{m.color.setHex(wc);m.userData.gl.material.color.setHex(part==='night'?0x6a78d8:0xfff2d8);m.userData.gl.material.opacity=part==='night'?.18:.35});
+ fillLight.intensity=part==='night'?1.4:2.4;fireflies.forEach(f=>f.visible=false);
+}
+function homeTick(dt,t){
+ if(!homeG)return;
+ if(inside){fireSpr.forEach((s,k)=>{if(k<4){const f=.55+.25*Math.sin(t*(9+k*2)+k)+.1*Math.sin(t*23+k);s.scale.setScalar(.5+f*.5);s.position.y=.5+f*.25;s.material.opacity=.7+.3*Math.sin(t*13+k)}else s.material.opacity=.45+.12*Math.sin(t*7)});
+  hearthLight.intensity=6.5+Math.sin(t*9)*.9+Math.sin(t*23)*.5;flameSpr.forEach((s,k)=>{s.scale.setScalar(.14+.04*Math.sin(t*11+k*2))});
+  for(const id in furn3d){const L=furn3d[id].L;if(L&&L.visible)L.intensity=L.userData.base*(.92+.08*Math.sin(t*6+L.id))}
+  if(beacon)beacon.visible=false;if(beaconRing)beaconRing.visible=false}
+ const tw=wOpenT;wOpen+=(tw-wOpen)*Math.min(1,dt*3);if(wdoor)wdoor.rotation.y=-wOpen*1.75;
+ if(S&&un('home')&&!S.flags.homeTold&&$('#start').hidden&&!dOpen()&&!menu&&!questBusy&&S.q>QI.ch1-1&&S.qIntro){S.flags.homeTold=true;save();setTimeout(()=>say('Oh! The cottage door is open now. Want to peek inside?'),2500)}
+}
+/* ---- menus ---- */
+const hlock=s=>`<span class="lock">Opens at ${s} stars</span>`;
+const hprice=(c,act,data,can)=>`<button class="btn sm" data-act="${act}" ${data} ${can?'':'disabled'}><span class="price">${COIN}${c}</span></button>`;
+function styleCard(s){const own=ownStyle(s),use=S.home[s.cat]===s.id;return `<div class="hitem ${use?'using':''}"><div class="sw" style="${swatch(s)}"></div><div class="hn">${esc(s.name)}</div>${use?'<span class="tag">In use</span>':own?`<button class="btn sm" data-act="huse" data-id="${s.id}">Use</button>`:s.special?'<span class="lock">Find all 8 recipes</span>':S.stars>=s.star?hprice(s.cost,'hbuy',`data-id="${s.id}"`,S.coins>=s.cost):hlock(s.star)}</div>`}
+function furnCard(f){const own=ownFurn(f),on=S.home.furn.includes(f.id);return `<div class="hitem ${on&&own?'using':''}"><div class="hn">${esc(f.name)}</div><small>${esc(f.d)}</small>${own?`<button class="btn sm" data-act="hplace" data-id="${f.id}">${on?'Put away':'Place it'}</button>`:S.stars>=f.star?hprice(f.cost,'hbuy',`data-id="${f.id}"`,S.coins>=f.cost):hlock(f.star)}</div>`}
+function renderHome(){
+ const tabs=[['furn','Furniture'],['floor','Floors'],['wall','Wallpaper'],['trim','Trim'],['out','Outside']];
+ const sub=`<div class="subtabs">${tabs.map(([k,n])=>`<button data-act="htab" data-k="${k}" class="${homeTab===k?'on':''}">${n}</button>`).join('')}</div>`;
+ const owned=STYLES.filter(s=>!s.def&&ownStyle(s)).length+FURN.filter(f=>f.cost&&ownFurn(f)).length,total=STYLES.filter(s=>!s.def).length+FURN.filter(f=>f.cost).length;
+ let body='';if(homeTab==='furn')body=`<div class="hgrid">${FURN.map(furnCard).join('')}</div>`;
+ else if(homeTab==='out')body=['roof','ext','timber','door'].map(c=>`<h3>${CATN[c]}</h3><div class="hgrid">${STYLES.filter(s=>s.cat===c).map(styleCard).join('')}</div>`).join('');
+ else body=`<div class="hgrid">${STYLES.filter(s=>s.cat===homeTab).map(styleCard).join('')}</div>`;
+ return `<section class="card"><p class="muted">Mossy can order anything in this catalog. Swap things you own any time${inside?'':', and see the inside next time you visit'}. You own ${owned} of ${total}.</p>${sub}${body}</section>`;
+}
+function renderShelf(){
+ const sh=S.shelf||{},ms=RECIPES.reduce((a,r)=>a+(sh[r.id]||0),0),all=S.known.length>=RECIPES.length;
+ const cards=RECIPES.map(r=>{const k=S.known.includes(r.id),n=cnt(S.made,r.id),lv=sh[r.id]||0;return `<div class="shelfc ${k?'':'unk'}">${k?icon(r.id,''):'<span class="q">?</span>'}<b>${k?esc(r.name):'Not found yet'}</b><small>${k?`Brewed ${n}`:esc(r.hint)}</small><div class="ms">${[10,25,50].map((m,i)=>`<span class="${lv>i?'on':''}">${m}</span>`).join('')}</div></div>`}).join('');
+ return `<section class="card"><p class="muted">Every recipe you discover gets a bottle here. Brew 10, 25 and 50 of each to add more bottles, and earn a cottage star each time.${all?' You found every recipe, so the Starlight floor and wallpaper are yours.':' Find all 8 recipes to unlock the Starlight floor and wallpaper.'}</p><p class="shelfsum"><b>${S.known.length} of ${RECIPES.length}</b> recipes found \u00b7 <b>${ms} of ${RECIPES.length*3}</b> milestones</p><div class="shelfgrid">${cards}</div></section>`;
+}
+function homeBuy(id){
+ const f=FURNI[id];if(f){if(ownFurn(f)||S.coins<f.cost||S.stars<f.star)return;S.coins-=f.cost;S.home.own.push(id);if(!S.home.furn.includes(id))S.home.furn.push(id);sfx('unlock');toast(`${f.name} is yours${inside?'':'. It\u2019s waiting inside the cottage'}`);save();refresh();return}
+ const s=STY[id];if(!s||ownStyle(s)||S.coins<s.cost||S.stars<s.star)return;S.coins-=s.cost;S.home.own.push(id);S.home[s.cat]=id;sfx('unlock');toast(`${s.name} is yours`);save();refresh();
+}
+
+/* ================= painted sky, music, versions ================= */
+const VERSION='0.5.0';
+const CHANGES=[
+ {v:'0.5.0',notes:['Wisteria\u2019s cottage is open! Step inside through the front door.','Her potion shelf fills with a bottle for every recipe you discover, and brewing lots of one earns cottage stars.','Mossy\u2019s catalog has 30 pieces of furniture and 75 floors, wallpapers, trims and outside colors to collect.','A new painted sky, with twinkling stars and a moon at night.','Gentle background music, with a volume slider in Settings.','Plots you haven\u2019t bought yet now show an outline, and clicking Mossy opens the stall.','Fixed tutorial steps that could get stuck.']}
+];
+const SKY={
+ day:{top:0x4f93d6,hor:0xd3e8f5,bot:0x9bb98f,sun:[22,24,14],sc:0xfff1d0,glow:.9,stars:0,moon:0},
+ dusk:{top:0x34306a,hor:0xf6a57c,bot:0x5e4f64,sun:[28,4,-6],sc:0xffb46a,glow:1.6,stars:.25,moon:0},
+ night:{top:0x070b26,hor:0x24356a,bot:0x0d1424,sun:[-14,22,8],sc:0xdfe8ff,glow:.5,stars:1,moon:1}
+};
+let skyMesh=null;const skyU={uTop:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uBot:{value:new THREE.Color()},uSun:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uGlow:{value:1},uStars:{value:0},uMoon:{value:0},uTime:{value:0}};
+function buildSky(){
+ const m=new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
+  vertexShader:'varying vec3 vDir;void main(){vDir=normalize((modelMatrix*vec4(position,0.)).xyz);vec4 p=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);gl_Position=p.xyww;}',
+  fragmentShader:`uniform vec3 uTop,uHor,uBot,uSun,uSunCol;uniform float uGlow,uStars,uMoon,uTime;varying vec3 vDir;
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+void main(){vec3 d=normalize(vDir);float h=d.y;
+ vec3 c=h>0.?mix(uHor,uTop,pow(clamp(h,0.,1.),.55)):mix(uHor,uBot,pow(clamp(-h*3.,0.,1.),.7));
+ float sd=max(dot(d,normalize(uSun)),0.);
+ c+=uSunCol*(pow(sd,9.)*.35+pow(sd,90.)*.6)*uGlow;
+ if(uMoon>0.){float md=dot(d,normalize(uSun));c=mix(c,vec3(1.,.97,.86)*1.4,smoothstep(.9988,.9992,md)*uMoon);c+=vec3(.55,.62,.9)*pow(max(md,0.),40.)*.25*uMoon;}
+ if(uStars>0.&&h>0.){vec3 q=floor(d*260.);float s=h3(q);float tw=.6+.4*sin(uTime*(1.5+s*3.)+s*40.);float st=step(.9965,s)*tw*smoothstep(0.,.25,h);vec3 sc=mix(vec3(1.,.95,.8),vec3(.8,.88,1.),fract(s*13.));c+=sc*st*uStars*1.3;}
+ gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+ skyMesh=new THREE.Mesh(new THREE.SphereGeometry(300,48,24),m);skyMesh.frustumCulled=false;skyMesh.renderOrder=-10;scene.add(skyMesh);
+}
+function applySky(part){const k=SKY[part];if(!skyMesh)return;skyU.uTop.value.setHex(k.top);skyU.uHor.value.setHex(k.hor);skyU.uBot.value.setHex(k.bot);skyU.uSun.value.set(...k.sun).normalize();skyU.uSunCol.value.setHex(k.sc);skyU.uGlow.value=k.glow;skyU.uStars.value=k.stars;skyU.uMoon.value=k.moon;scene.background=null;scene.fog.color.setHex(k.hor).lerp(new THREE.Color(k.bot),.25)}
+function skyTick(t){if(!skyMesh)return;skyMesh.position.copy(camera.position);skyU.uTime.value=t;skyMesh.visible=!inside}
+/* ---- gentle music, made in the game ---- */
+let musicOn=false,musicT=0,musicBus=null,musicBar=0,musicNext=0;
+const midi=n=>440*Math.pow(2,(n-69)/12);
+const PROG=[[53,57,60],[50,53,57],[46,50,53],[48,52,55],[53,57,60],[45,48,52],[46,50,53],[48,52,55]];
+const PENTA=[65,67,69,72,74,77,79,81];
+function musicVol(){return Math.max(0,Math.min(1,prefs.music===undefined?.5:prefs.music))}
+function mnote(f,t,dur,type,vol,dest){const a=AC,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.9,dur*.3));g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(dest);o.start(t);o.stop(t+dur+.1)}
+function musicSetup(){const a=AC;musicBus=a.createGain();musicBus.gain.value=0;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;const dl=a.createDelay(1.5);dl.delayTime.value=.43;const fb=a.createGain();fb.gain.value=.32;const wet=a.createGain();wet.gain.value=.35;musicBus.connect(lp);lp.connect(a.destination);lp.connect(dl);dl.connect(fb).connect(dl);dl.connect(wet).connect(a.destination);musicNext=a.currentTime+.3}
+function musicTick(){
+ if(!AC||!S||!$('#start').hidden)return;if(!musicBus)musicSetup();
+ const v=musicVol()*.55*(menu?.6:1);musicBus.gain.setTargetAtTime(v,AC.currentTime,.8);if(v<=0.001)return;
+ const beat=60/(daypart()==='night'?60:68),bar=beat*4;
+ while(musicNext<AC.currentTime+1.2){const t=musicNext,ch=PROG[musicBar%PROG.length],night=daypart()==='night';
+  ch.forEach((n,i)=>mnote(midi(n),t+i*.04,bar*1.05,'triangle',.028,musicBus));mnote(midi(ch[0]-12),t,bar*.9,'sine',.05,musicBus);
+  for(let e=0;e<8;e++){if(Math.random()<(night?.28:.45)){const n=PENTA[Math.floor(Math.random()*PENTA.length)]-(night?12:0);mnote(midi(n),t+e*beat/2,1.8,'sine',.03,musicBus);if(Math.random()<.25)mnote(midi(n+12),t+e*beat/2,1.2,'sine',.008,musicBus)}}
+  musicNext+=bar;musicBar++}
+}
+setInterval(()=>{try{musicTick()}catch(e){}},400);
+/* ---- updates and what's new ---- */
+let updShown=false,newsDone=false,bootHadSave=false;
+const vnum=v=>v.split('.').map(n=>parseInt(n)||0);
+const newer=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<3;i++){if(x[i]>y[i])return true;if(x[i]<y[i])return false}return false};
+function checkUpdate(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.version&&newer(j.version,VERSION)&&!updShown){updShown=true;const el=$('#update');el.innerHTML=`<span>A new version of Moonpetal Hollow is ready (${esc(j.version)})</span><button class="btn main sm" data-act="reloadnow">Reload</button><button class="btn sm" data-act="updlater">Later</button>`;el.classList.add('on')}}).catch(()=>{})}
+setTimeout(checkUpdate,45e3);setInterval(checkUpdate,4*60e3);
+function newsTick(){
+ if(newsDone||!S||!loaded||!$('#start').hidden||dOpen()||menu||discOn)return;newsDone=true;
+ const seen=prefs.seenV;prefs.seenV=VERSION;savePrefs();
+ if(!seen&&!bootHadSave)return;if(seen===VERSION)return;
+ const list=CHANGES.filter(c=>!seen||newer(c.v,seen));if(!list.length)return;
+ const el=$('#discover');el.innerHTML=`<div class="disccard news"><div class="disctag">What\u2019s new \u00b7 version ${VERSION}</div>${list.map(c=>`<ul>${c.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`).join('')}<button class="btn main big" data-act="discok">Let\u2019s play</button></div>`;el.hidden=false;discOn=true;releasePointer();keys={};
+}
+
 function buildOutfits(){
  const head=FOXR.head,neck=FOXR.neck,chest=FOXR.chest;
  const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
@@ -1103,7 +1464,7 @@ function caulStir(){
 }
 function brewFinish(){
  const B=brewing;B.done=true;
- S.pot=[];add(S.pantry,B.id,1);add(S.made,B.id,1);S.stats.brews++;if(B.isNew)S.known.push(B.id);lastBrew={id:B.id,isNew:B.isNew};save();refresh();renderPot();
+ S.pot=[];add(S.pantry,B.id,1);add(S.made,B.id,1);shelfMilestone(B.id);S.stats.brews++;if(B.isNew)S.known.push(B.id);lastBrew={id:B.id,isNew:B.isNew};save();refresh();renderPot();
  // puff and a bottle rising out of the pot
  for(let k=0;k<(B.isNew?16:10);k++){const s=sprite(TEX.spark,.32,true);s.material.color.copy(B.col);s.position.set(CAUL.x,caulTop+.1,CAUL.z);const a=Math.random()*6.28,v=.6+Math.random();s.userData={vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:1.6+Math.random()*1.2,life:.9};scene.add(s);fx.push(s)}
  potBottle=makeBottle(B.id==='soup'?'#b9814f':B.r.color);potBottle.position.set(CAUL.x,caulTop,CAUL.z);scene.add(potBottle);potBottle.userData={t:0,hold:B.isNew?3.2:1.4,id:B.id};
@@ -1198,7 +1559,7 @@ function syncWorld(force){
   if(key!==P.key||force){if(!force&&P.key!==''&&key!=='x')P.pop=0;P.key=key;P.holder.clear();if(open&&p)P.holder.add(cropModel(p.crop,info(p).stage))}
  }
  for(const d of DECOR)if(decor3d[d.id])decor3d[d.id].visible=S.decor.includes(d.id);
- LBL.cauldron.visible=un('cauldron');LBL.mail.visible=un('mail');LBL.board.visible=un('board');LBL.shop.visible=un('shop');
+ LBL.home.visible=un('home');applyHome();LBL.cauldron.visible=un('cauldron');LBL.mail.visible=un('mail');LBL.board.visible=un('board');LBL.shop.visible=un('shop');
  if(frog)frog.visible=un('shop');if(caulMix)caulMix.timeScale=un('cauldron')?.7:0;
  if(wellGlow)wellGlow.visible=S.well>0||!!QUESTS[S.q].pour;
  for(const k in outfit3d)outfit3d[k].visible=S.wear===k;
@@ -1226,7 +1587,7 @@ const PAL={
  night:{fog:0x1c1b3a,near:14,far:70,hemi:[0x6a74c0,0x1a2420,.35],sun:[0x9fb0ff,.45],sunPos:[-14,26,8],exp:.9,lamps:1.6,env:'night',ff:true}
 };
 function applyTime(){
- const part=daypart();if(part===curPart)return;curPart=part;const p=PAL[part];
+ const part=daypart(),pk=part+(inside?'i':'');if(pk===curPart)return;curPart=pk;const p=PAL[part];
  scene.fog.color.setHex(p.fog);scene.fog.near=p.near;scene.fog.far=p.far;
  hemi.color.setHex(p.hemi[0]);hemi.groundColor.setHex(p.hemi[1]);hemi.intensity=p.hemi[2];
  sun.color.setHex(p.sun[0]);sun.intensity=p.sun[1];sun.position.set(...p.sunPos);
@@ -1235,6 +1596,8 @@ function applyTime(){
  fireflies.forEach(f=>f.visible=p.ff);ambienceTime(part);
  const e=envs[p.env];if(e)scene.environment=e;
  if(part==='dusk'||!e){scene.background=duskSky;scene.backgroundBlurriness=0;scene.backgroundIntensity=1}else{scene.background=e;scene.backgroundBlurriness=part==='night'?.04:.2;scene.backgroundIntensity=part==='night'?.8:1}
+ applySky(part);
+ if(inside)applyInside(part);
 }
 
 
@@ -1345,7 +1708,7 @@ addEventListener('blur',()=>{keys={}});
 const ray=new THREE.Raycaster();const center=new THREE.Vector2(0,0);let focus=null;
 function findFocus(){
  ray.setFromCamera(center,camera);ray.far=4;
- const gate={cauldron:'cauldron',mail:'mail',board:'board',shop:'shop'};const hit=ray.intersectObjects(HITS,false).find(h=>{const a=h.object.userData.act;return a!=='none'&&(!gate[a]||un(gate[a]))});
+ const gate={door:'home',cauldron:'cauldron',mail:'mail',board:'board',shop:'shop'};const hit=ray.intersectObjects(HITS,false).find(h=>{const a=h.object.userData.act;return a!=='none'&&(!gate[a]||un(gate[a]))});
  focus=hit?hit.object.userData:null;
  const pr=$('#prompt');let t='';
  if(focus){const nm=esc(S.fox.name||'your fox');
@@ -1357,17 +1720,19 @@ function findFocus(){
   else if(focus.act==='mail'){const m=S.letters.filter(canSend).length;t='Read your letters'+(m?` (${m} ready to send)`:'')}
   else if(focus.act==='board'){const r=S.goals.filter(gDone).length;t='Read the notice board'+(r?` (${r} to claim)`:'')}
   else if(focus.act==='shop')t="Visit Mossy's stall";
+  else if(focus.act==='door')t='Go inside the cottage';else if(focus.act==='exit')t='Go back outside';else if(focus.act==='shelf')t=`Look at the potion shelf (${S.known.length} of ${RECIPES.length})`;else if(focus.act==='decor')t='Decorate the cottage';else if(focus.act==='journal')t='Read Wisteria\u2019s journal';else if(focus.act==='wroom')t=S.q<QI.free?'Wisteria\u2019s room (locked)':(wOpenT?'Close the door':'Open Wisteria\u2019s room');else if(focus.act==='wnote')t='Read the note on the pillow';
   else if(focus.act==='fox')t=giftReady()?`See what ${nm} found`:`Pet ${nm}`;
  }
  if(t){pr.innerHTML=`<kbd>Click</kbd>${t}`;pr.classList.add('on');$('#cross').classList.add('on')}else{pr.classList.remove('on');$('#cross').classList.remove('on')}
 }
 function interact(){
  if(!focus||menu||dOpen())return;const a=focus.act;
- if(a==='plot')plotUse(focus.arg);else if(a==='lock')openMenu('shop');else if(a==='cauldron')caulUse();else if(a==='mail')openMenu('letters');else if(a==='board'){S.flags.board=true;save();openMenu('journal')}else if(a==='well')pourWell();else if(a==='shop')openMenu('shop');else if(a==='fox')foxUse();
+ if(a==='plot')plotUse(focus.arg);else if(a==='lock')openMenu('shop');else if(a==='cauldron')caulUse();else if(a==='mail')openMenu('letters');else if(a==='board'){S.flags.board=true;save();openMenu('journal')}else if(a==='well')pourWell();else if(a==='shop')openMenu('shop');else if(a==='fox')foxUse();else if(a==='door')enterHome();else if(a==='exit')exitHome();else if(a==='shelf'){openMenu('shelf')}else if(a==='decor'){openMenu('home')}else if(a==='journal')openMenu('journal');else if(a==='wroom')wroomUse();else if(a==='wnote')wnoteUse();
 }
 
 /* movement and collision */
 function collide(p){
+ if(inside){collideIn(p);return}
  const r=.35;
  for(const c of COL){
   if(c.c){const [x,z,cr]=c.c,dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz),m=cr+r;if(d<m&&d>1e-4){p.x=x+dx/d*m;p.z=z+dz/d*m}}
@@ -1386,9 +1751,10 @@ function updatePlayer(dt){
  camera.rotation.set(pitch,yaw,0);
 }
 function updateFox(dt,t){
- const dx=player.x-fox.position.x,dz=player.z-fox.position.z,d=Math.hypot(dx,dz);
- let speed=0;if(d>6)speed=5.5;else if(d>2.4)speed=2.2;
- if(speed){const step=Math.min(speed*dt,d-1.8);fox.position.x+=dx/d*step;fox.position.z+=dz/d*step}
+ const tgt=inside&&sleepy()&&!giftReady()?FOXBED:player,toBed=tgt!==player;const dx=tgt.x-fox.position.x,dz=tgt.z-fox.position.z,d=Math.hypot(dx,dz);
+ if(!toBed&&d>30){fox.position.set(player.x-1,0,player.z-1)}
+ let speed=0;if(d>6)speed=5.5;else if(d>(toBed?.15:2.4))speed=2.2;
+ if(speed){const step=Math.min(speed*dt,toBed?d:d-1.8);fox.position.x+=dx/d*step;fox.position.z+=dz/d*step}
  const want=Math.atan2(dx,dz);let diff=want-fox.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));fox.rotation.y+=diff*Math.min(1,dt*(speed?8:1.5));
  const ldiff=Math.atan2(Math.sin(want-fox.rotation.y),Math.cos(want-fox.rotation.y));
  FOXR.update(dt,{t,speed,sleepy:sleepy()&&!giftReady(),lookYaw:ldiff,lookPitch:Math.atan2(1.62-.85,Math.max(.5,d))});
@@ -1413,6 +1779,8 @@ function loop(){
  fireLight.color.lerp(caulFlash>0?caulFlashCol:(brewing&&liqMat?liqMat.color:FIRE0),Math.min(1,dt*4));
  if(S)caulTick(dt,t);
  if(S)ambienceTick(dt,t);
+ if(S)homeTick(dt,t);
+ skyTick(t);if(S)newsTick();
  syncT+=dt;if(syncT>.5&&S){syncT=0;syncWorld();questTick()}
  hudT+=dt;if(hudT>1&&S){hudT=0;renderHUD();applyTime()}
  if(S&&$('#start').hidden&&!menu&&!dOpen()&&!discOn)findFocus();else{$('#prompt').classList.remove('on');$('#cross').classList.remove('on')}
@@ -1423,7 +1791,7 @@ function loop(){
 async function boot(hot){
  let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
  const c=[hot&&hot.v?hot:null,local&&local.v?local:null].filter(Boolean).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));
- S=normalize(c[0]||fresh());
+ S=normalize(c[0]||fresh());bootHadSave=!!(S.fox&&S.fox.name);
  const away=S.savedAt?now()-S.savedAt:0;
  const loader=new GLTFLoader();let done=0;const total=MODELS.length+3;
  const tick=()=>{done++;$('#loadbar b').style.width=(done/total*100).toFixed(0)+'%'};
