@@ -2,6 +2,10 @@
 
 All notable changes to Moonpetal Hollow. Versions follow semantic versioning.
 
+## 0.5.3 (2026-12-30)
+- Recipe book redesigned as an open book: one recipe per page with large potion art, ingredient pictures, Wisteria's handwritten notes, page turning with arrows or A and D.
+- Undiscovered recipes show a faded silhouette and a hint.
+
 ## 0.5.2 (2026-12-30)
 - Cards (What's new, new recipe) free the mouse so their buttons can be clicked; the camera stays still while a card is open.
 

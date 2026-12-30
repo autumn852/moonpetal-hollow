@@ -4,7 +4,7 @@ A cozy first-person garden game about a fox, a witch's cottage and a sleepy holl
 
 Play: https://autumn852.github.io/moonpetal-hollow/
 
-Current version: 0.5.2 (see CHANGELOG.md)
+Current version: 0.5.3 (see CHANGELOG.md)
 
 ## Controls
 

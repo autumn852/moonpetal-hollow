@@ -199,6 +199,48 @@ label{font-weight:800;display:block;margin-bottom:6px}
 .disccard.news .disctag{display:table;margin:0 auto 10px}
 .disccard.news ul,.changes{margin:6px 0 4px 18px;padding:0;line-height:1.5}
 .disccard.news li{margin:5px 0}
+.menu.bookmode{background:transparent;border:0;box-shadow:none;padding:0;width:min(1000px,96vw);max-height:96vh;overflow:visible}
+.book{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:16px;background:linear-gradient(135deg,#7a4630,#55301f);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 2px #a0684a,inset 0 0 0 8px #6a3a26}
+.book::after{content:'';position:absolute;left:50%;top:16px;bottom:16px;width:2px;margin-left:-1px;background:rgba(90,60,30,.35);pointer-events:none}
+.page{position:relative;min-height:min(560px,76vh);padding:28px 34px 40px;background:#f7eedb;background-image:radial-gradient(ellipse at 50% 40%,rgba(255,252,240,.95),rgba(236,219,186,.55) 78%),repeating-linear-gradient(transparent 0 31px,rgba(150,120,80,.07) 31px 32px);color:#4a3426;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+.page.l{border-radius:12px 3px 3px 12px;box-shadow:inset -26px 0 30px -22px rgba(90,55,20,.5)}
+.page.r{border-radius:3px 12px 12px 3px;box-shadow:inset 26px 0 30px -22px rgba(90,55,20,.5)}
+.pno{position:absolute;bottom:12px;left:0;right:0;font:600 13px Fredoka,sans-serif;color:#a08a6a}
+.bx{position:absolute;top:-14px;right:-14px;width:42px;height:42px;border-radius:50%;border:3px solid #6a3a26;background:#f7eedb;color:#6a3a26;font-size:26px;line-height:1;cursor:pointer;z-index:2;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.rno{font:600 13px Fredoka,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a0805a}
+.rart{position:relative;width:150px;height:150px;margin:8px 0 0;filter:drop-shadow(0 8px 18px color-mix(in srgb,var(--glow) 60%,transparent))}
+.rart svg{width:150px;height:150px}
+.rart.unk{filter:none}
+.rart.unk svg{filter:grayscale(1) brightness(.9);opacity:.25}
+.rart.unk span{position:absolute;inset:0;display:grid;place-items:center;font:600 64px Fredoka,sans-serif;color:#b59b78}
+.rname{font:600 30px Fredoka,sans-serif;margin:2px 0 12px;color:#3f2a1c;line-height:1.1}
+.rings{display:flex;align-items:flex-start;justify-content:center;gap:10px;flex-wrap:wrap}
+.rings span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13.5px;width:78px}
+.rings svg{width:56px;height:56px;background:rgba(255,255,255,.6);border-radius:50%;padding:5px;box-shadow:0 2px 6px rgba(90,60,30,.2)}
+.rings em{font:600 24px Fredoka,sans-serif;color:#a0805a;font-style:normal;margin-top:16px}
+.rhint{font-style:italic;color:#7a6050;max-width:300px;line-height:1.45;margin:6px 0}
+.rnote{font:500 25px Caveat,cursive;color:#6b4a86;transform:rotate(-1.5deg);max-width:320px;line-height:1.15;margin:16px 0 8px}
+.rnote.faint{opacity:.35}
+.rmeta{margin-top:auto;font-size:13.5px;color:#8a7258;font-weight:700}
+.btitle{font:700 46px Caveat,cursive;line-height:.95;color:#5a3a26;margin-top:10px}
+.orn{width:60%;height:10px;margin:10px 0 18px;border-bottom:2px solid #c9ad84;position:relative}
+.orn::after{content:'';position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;background:#c9ad84;transform:rotate(45deg)}
+.howto{text-align:left;margin:2px 0 12px;padding-left:22px;line-height:1.55;font-size:15px;max-width:330px}
+.bprog{display:flex;gap:6px;margin:6px 0 2px}
+.bprog i{width:18px;height:18px;border-radius:50%;border:2px solid #c9ad84}
+.bfound{font-weight:800;margin:6px 0 0}
+.bnav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px}
+.bbtn{width:48px;height:48px;border-radius:50%;border:3px solid #f7eedb;background:#6a3a26;color:#f7eedb;font-size:32px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.bbtn:disabled{opacity:.35;cursor:default}
+.bdots{display:flex;gap:7px}
+.bdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.4)}
+.bdots i.on{background:#fff}
+.bhint{text-align:center;color:#f3e6cc;font-size:13px;margin:8px 0 0;opacity:.85}
+.book.flipn .page{animation:pfn .3s ease}
+.book.flipp .page{animation:pfp .3s ease}
+@keyframes pfn{from{opacity:0;transform:translateX(22px)}}
+@keyframes pfp{from{opacity:0;transform:translateX(-22px)}}
+@media (max-width:760px){.book{grid-template-columns:1fr}.book::after{display:none}.page.l,.page.r{border-radius:12px;box-shadow:none}.page.r{margin-top:10px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -403,6 +445,7 @@ function sfx(k){
  else if(k==='pet'){tone(587,0,.12,'sine',.05);tone(880,.07,.18,'sine',.04)}
  else if(k==='blip'){tone(520+Math.random()*90,0,.04,'triangle',.014)}
  else if(k==='brew'){[392,494,587,740].forEach((f,i)=>tone(f,i*.12,.4,'sine',.035))}
+ else if(k==='page'){tone(1100,0,.07,'triangle',.012,500);tone(700,.04,.1,'sine',.012,420)}
  else if(k==='door'){tone(160,0,.18,'triangle',.05,110);tone(240,.12,.16,'sine',.03,190)}
  else if(k==='toss'){tone(420,0,.16,'sine',.03,760)}
  else if(k==='plop'){tone(240,0,.18,'sine',.06,90);tone(620,.05,.12,'sine',.025,1100)}
@@ -686,11 +729,12 @@ function renderMenu(){
  const avail=['journal',un('mail')&&'letters',un('shop')&&'shop',un('cauldron')&&'brew',un('home')&&'home','settings'].filter(Boolean);
  const tabs=`<div class="tabs">${avail.map(t=>`<button data-act="menu" data-k="${t}" class="${menu.k===t?'on':''}">${{journal:'Journal',letters:'Letters',shop:'Shop',brew:'Recipes',home:'Home',settings:'Settings'}[t]}</button>`).join('')}</div>`;
  const body=menu.k==='home'?renderHome():menu.k==='shelf'?renderShelf():menu.k==='brew'?renderBrew():menu.k==='letters'?renderLetters():menu.k==='shop'?renderShop():menu.k==='settings'?renderSettings():renderJournal();
+ if(menu.k==='brew'){m.className='menu bookmode';m.innerHTML=renderBook();m.scrollTop=0;return}m.className='menu';
  m.innerHTML=`<div class="menu-head"><h2>${MENU_TITLES[menu.k]}</h2><button class="x" data-act="close" aria-label="Close">&times;</button></div>${tabs}${body}`;
  m.scrollTop=top;
  const s=document.getElementById('sens');if(s)s.oninput=()=>{prefs.sens=+s.value;savePrefs()};const mv=document.getElementById('mvol');if(mv)mv.oninput=()=>{prefs.music=+mv.value;savePrefs()};
 }
-function openMenu(k){menu={k};if(k!=='brew')lastBrew=null;$('#menuwrap').hidden=false;$('#pause').hidden=true;renderMenu();releasePointer();keys={};sfx('open')}
+function openMenu(k){menu={k};if(k==='brew'){const ri=lastBrew&&lastBrew.isNew?RECIPES.findIndex(r=>r.id===lastBrew.id):-1;bookP=ri>=0?Math.floor((ri+1)/2):0}lastBrew=null;$('#menuwrap').hidden=false;$('#pause').hidden=true;renderMenu();releasePointer();keys={};sfx('open')}
 function closeMenu(fromKey){menu=null;$('#menuwrap').hidden=true;sfx('close');if(fromKey||dragMode){if(!dragMode)showPause()}else lockPointer()}
 
 /* ================= HUD ================= */
@@ -733,6 +777,7 @@ const ACT={
  sound:()=>{S.sfx=!S.sfx;save();renderMenu();if(S.sfx){ac();sfx('open')}},
  simple:()=>{prefs.simple=!prefs.simple;savePrefs();applyQuality();renderMenu()},
  discok:()=>closeDiscover(),
+ bflip:dd=>bookFlip(+dd.d),
  reloadnow:()=>{save();setTimeout(()=>location.reload(),400)},updlater:()=>{$('#update').classList.remove('on')},
  htab:dd=>{homeTab=dd.k;renderMenu();$('#menu').scrollTop=0},hbuy:dd=>homeBuy(dd.id),huse:dd=>{const st=STY[dd.id];if(!st||!ownStyle(st))return;S.home[st.cat]=dd.id;sfx('blip');save();refresh()},hplace:dd=>{const f=FURNI[dd.id];if(!f||!ownFurn(f))return;const i=S.home.furn.indexOf(dd.id);if(i>=0)S.home.furn.splice(i,1);else S.home.furn.push(dd.id);sfx('blip');save();refresh()},
  reset:(dd,b)=>{if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to clear everything';return}S=fresh();brew=[];lastBrew=null;brewing=null;if(inside){inside=false;setInsideVis()}if(potBottle){scene.remove(potBottle);potBottle=null}save();menu=null;$('#menuwrap').hidden=true;player.set(0,0,9.5);yaw=0;pitch=0;if(fox)fox.position.set(-1.2,0,-7.6);syncWorld(true);refresh();showStart()},
@@ -1208,8 +1253,9 @@ function homeBuy(id){
 }
 
 /* ================= painted sky, music, versions ================= */
-const VERSION='0.5.2';
+const VERSION='0.5.3';
 const CHANGES=[
+ {v:'0.5.3',notes:['Wisteria\u2019s recipe book is a real book now: one recipe per page, big potion pictures, ingredients, her handwritten notes, and page turning with the arrow keys.','Undiscovered recipes show a faded silhouette and a hint.']},
  {v:'0.5.2',notes:['Cards like What\u2019s new and new recipes now free the mouse so you can click their buttons, and the camera stays still while they\u2019re open.']},
  {v:'0.5.1',notes:['Wisteria\u2019s recipe book now sits on a little stand beside the cauldron. Click it to read your recipes.','The cauldron\u2019s hints remind you that B opens the recipe book too.']},
  {v:'0.5.0',notes:['Wisteria\u2019s cottage is open! Step inside through the front door.','Her potion shelf fills with a bottle for every recipe you discover, and brewing lots of one earns cottage stars.','Mossy\u2019s catalog has 30 pieces of furniture and 75 floors, wallpapers, trims and outside colors to collect.','A new painted sky, with twinkling stars and a moon at night.','Gentle background music, with a volume slider in Settings.','Plots you haven\u2019t bought yet now show an outline, and clicking Mossy opens the stall.','Fixed tutorial steps that could get stuck.']}
@@ -1270,6 +1316,28 @@ function newsTick(){
  const list=CHANGES.filter(c=>!seen||newer(c.v,seen));if(!list.length)return;
  const el=$('#discover');el.innerHTML=`<div class="disccard news"><div class="disctag">What\u2019s new \u00b7 version ${VERSION}</div>${list.map(c=>`<ul>${c.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`).join('')}<button class="btn main big" data-act="discok">Let\u2019s play</button></div>`;el.hidden=false;discOn=true;releasePointer();keys={};
 }
+
+/* ================= Wisteria's recipe book ================= */
+let bookP=0;const BOOKS=5;
+function recipePage(r,i){
+ const k=S.known.includes(r.id),ok=r.needs.every(unlocked),early=S.q<=QI.brew&&r.id!=='tea',tea=r.id==='tea',n=cnt(S.made,r.id);
+ const art=`<div class="rart ${k?'':'unk'}" style="--glow:${r.color}">${icon(r.id,'')}${k?'':'<span>?</span>'}</div>`;
+ const name=k||tea?esc(r.name):'A recipe not yet found';
+ const ings=k||tea?`<div class="rings">${r.needs.map(id=>`<span>${icon(id,'')}<b>${CROPS[id].name}</b></span>`).join('<em>+</em>')}</div>`:`<p class="rhint">${early?'Brew your first Sleepy Tea, and the rest of the book will start to make sense.':ok?esc(r.hint):'Needs seeds you haven\u2019t found yet.'}</p>`;
+ const note=k?`<p class="rnote">${esc(RNOTE[r.id]||'')}</p>`:`<p class="rnote faint">${tea?'Try it! Pim will thank you.':'...'}</p>`;
+ const meta=k?`<div class="rmeta">Brewed ${n} \u00b7 Sells for ${r.sell} coins</div>`:'';
+ return `<div class="rno">Recipe ${i}</div>${art}<h3 class="rname">${name}</h3>${ings}${note}${meta}`;
+}
+function bookPage(i){
+ if(i===0)return `<div class="btitle">Wisteria\u2019s<br>Recipe Book</div><div class="orn"></div><ol class="howto"><li>Walk up to the cauldron.</li><li>Pick an ingredient with the number keys or the mouse wheel.</li><li>Click to drop it in. Two or three is best.</li><li>Right click to stir, then watch it bubble.</li></ol><div class="bprog">${RECIPES.map(r=>`<i style="background:${S.known.includes(r.id)?r.color:'transparent'}"></i>`).join('')}</div><p class="bfound">${S.known.length} of ${RECIPES.length} recipes found</p><p class="rnote">Every mix makes something. Even soup counts. W.</p>`;
+ if(i===9)return `<div class="rno">Kitchen notes</div><div class="rart" style="--glow:#e3a35a">${icon('soup','')}</div><h3 class="rname">Cozy Soup</h3><p class="rhint">Any mix that isn\u2019t a recipe turns into soup. Warm, filling, and Mossy will buy it for a coin or four.</p><p class="rnote">Nothing in this kitchen goes to waste. Not even the mistakes.</p><div class="rmeta">Made ${cnt(S.made,'soup')}</div>`;
+ return recipePage(RECIPES[i-1],i);
+}
+function renderBook(){
+ return `<div class="book" id="book"><button class="bx" data-act="close" aria-label="Close the book">&times;</button><div class="page l">${bookPage(bookP*2)}<div class="pno">${bookP*2+1}</div></div><div class="page r">${bookPage(bookP*2+1)}<div class="pno">${bookP*2+2}</div></div></div>
+ <div class="bnav"><button class="bbtn" data-act="bflip" data-d="-1" aria-label="Previous pages" ${bookP?'':'disabled'}>&#8249;</button><span class="bdots">${Array.from({length:BOOKS},(_,k)=>`<i class="${k===bookP?'on':''}"></i>`).join('')}</span><button class="bbtn" data-act="bflip" data-d="1" aria-label="Next pages" ${bookP<BOOKS-1?'':'disabled'}>&#8250;</button></div><p class="bhint">Arrow keys or A and D turn the pages. Esc closes the book.</p>`;
+}
+function bookFlip(d){const n=Math.max(0,Math.min(BOOKS-1,bookP+d));if(n===bookP)return;bookP=n;sfx('page');renderMenu();const b=$('#book');if(b)b.classList.add(d>0?'flipn':'flipp')}
 
 function buildOutfits(){
  const head=FOXR.head,neck=FOXR.neck,chest=FOXR.chest;
@@ -1693,7 +1761,7 @@ addEventListener('keydown',e=>{
  if(discOn){if(k===' '||k==='e'||k==='enter'||k==='escape'){e.preventDefault();closeDiscover(true)}return}
  if(dOpen()){if(k===' '||k==='e'||k==='enter'){e.preventDefault();nextLine()}return}
  if(k==='escape'){if(menu)closeMenu(true);return}
- if(menu){if(k==='j'&&menu.k==='journal')closeMenu(true);return}
+ if(menu){if(k==='j'&&menu.k==='journal')closeMenu(true);if(menu&&menu.k==='brew'){if(k==='arrowright'||k==='d')bookFlip(1);else if(k==='arrowleft'||k==='a')bookFlip(-1);else if(k==='b')closeMenu(true)}return}
  if(!$('#start').hidden)return;
  keys[k]=true;
  if(k==='e')interact();
